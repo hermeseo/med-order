@@ -1122,11 +1122,11 @@ body {
       </div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="copyBtn" type="button" title="유앤미팜 입력 목록 보기">
+      <button class="icon-btn" id="copyBtn" type="button" title="발주 목록 보기">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-list"></use></svg>
         목록
       </button>
-      <a class="icon-btn" id="csvLink" download="유앤미팜_발주목록.csv" href="#" title="CSV 저장">
+      <a class="icon-btn" id="csvLink" download="발주목록.csv" href="#" title="CSV 저장">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
       </a>
     </div>
@@ -1135,7 +1135,7 @@ body {
   <section class="hero">
     <div class="hero-top">
       <div>
-        <div class="hero-label">유앤미팜 입력 남음</div>
+        <div class="hero-label">발주 남음</div>
         <div class="hero-num"><span id="heroRemainItems">대기</span><span class="hero-unit">품목</span></div>
       </div>
       <div class="hero-stats">
@@ -1145,7 +1145,7 @@ body {
     </div>
     <div class="progress-wrap">
       <div class="progress-meta">
-        <span>유앤미팜 입력 진행</span>
+        <span>발주 진행</span>
         <span id="heroProgressText">재고·사용량 파일 첨부 대기</span>
       </div>
       <div class="progress-track"><div class="progress-fill" id="heroProgressFill"></div></div>
@@ -1196,7 +1196,7 @@ body {
   </section>
 
   <section class="source-bar" aria-label="재고·사용량 불러오기">
-    <button class="src-btn" id="btnSyncNormal" type="button">
+    <button class="src-btn upload" id="btnSyncNormal" type="button">
       <span class="src-btn-top">일반약 재고</span>
       <span class="src-btn-sub" id="subSyncNormal">엑셀 파일 첨부</span>
     </button>
@@ -1355,7 +1355,7 @@ body {
 
     <div class="panel">
       <h2>초기화</h2>
-      <p>이번 달 유앤미팜 입력 체크만 지우거나, 직접 수정한 수량을 첨부한 파일 기준으로 되돌릴 수 있어요. 첨부한 엑셀과 이 브라우저에 저장된 내용을 모두 지우려면 맨 아래 버튼을 누르세요.</p>
+      <p>이번 달 발주 체크만 지우거나, 직접 수정한 수량을 첨부한 파일 기준으로 되돌릴 수 있어요. 첨부한 엑셀과 이 브라우저에 저장된 내용을 모두 지우려면 맨 아래 버튼을 누르세요.</p>
       <div class="btn-row">
         <button class="btn" id="resetDoneBtn" type="button">입력 체크만 초기화</button>
         <button class="btn" id="resetAllBtn" type="button">수정 값 전체 초기화</button>
@@ -1467,7 +1467,7 @@ body {
   <div class="sheet">
     <div class="sheet-head">
       <div>
-        <h3 class="sheet-title">유앤미팜 입력용 목록</h3>
+        <h3 class="sheet-title">발주용 목록</h3>
         <p class="sheet-sub">전체 복사 버튼을 누르거나, 길게 눌러 전체 선택·복사하실 수 있어요.</p>
       </div>
       <button class="icon-btn" id="closeTextBtn" type="button" style="background:var(--fill);" aria-label="닫기">
@@ -2389,6 +2389,7 @@ function updateSourceLabels() {
   const sn = document.getElementById('subSyncNormal');
   if (bn && sn) {
     bn.classList.toggle('ok', !!n.synced);
+    bn.classList.toggle('upload', !n.synced);
     sn.textContent = n.synced ? `${n.dateLabel} · ${n.count}종` : '엑셀 파일 첨부';
   }
   const bp = document.getElementById('btnUploadPsych');
@@ -2619,7 +2620,7 @@ function copyOrderText(orderRows) {
     showToast('표시할 발주 품목이 없어요');
     return;
   }
-  const lines = [`[유앤미팜 발주 목록 · 총 ${todo.length}품목 / ${todo.reduce((a, b) => a + b.orderQty, 0)}통]`];
+  const lines = [`[발주 목록 · 총 ${todo.length}품목 / ${todo.reduce((a, b) => a + b.orderQty, 0)}통]`];
   todo.forEach(r => {
     const tag = r.psych ? '[향정] ' : '';
     lines.push(`- ${tag}${cleanShortName(r.name)} : ${r.orderQty}통`);
