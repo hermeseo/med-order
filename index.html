@@ -1,0 +1,3823 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="Yeti" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>약품발주</title>
+<meta name="description" content="약품 재고·사용량 엑셀을 브라우저 안에서만 읽어 발주량을 계산하는 개인용 도구">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="약품발주">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="manifest" href="./manifest.json">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F1F3F6;
+  --text: #111214;
+  --quiet: #666C75;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --red: #D92D20;
+  --red-bg: rgba(217, 45, 32, 0.10);
+  --amber: #B54708;
+  --amber-bg: rgba(247, 144, 9, 0.12);
+  --green: #067647;
+  --green-bg: rgba(18, 183, 106, 0.12);
+  --blue: #155EEF;
+  --blue-bg: rgba(21, 94, 239, 0.10);
+  --radius-card: 20px;
+  --radius-part: 12px;
+  --sheet-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgba(255, 255, 255, 0.08);
+    --text: #F4F5F7;
+    --quiet: #B2B7C2;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --red: #F97066;
+    --red-bg: rgba(249, 112, 102, 0.16);
+    --amber: #FDB022;
+    --amber-bg: rgba(253, 176, 34, 0.16);
+    --green: #47CD89;
+    --green-bg: rgba(71, 205, 137, 0.16);
+    --blue: #528BFF;
+    --blue-bg: rgba(82, 139, 255, 0.16);
+  }
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  min-height: 100vh;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+}
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* Top bar */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 0;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.app-pic {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.title-block {
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.header-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  min-width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.icon-btn:active { transform: scale(0.96); }
+.glyph { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* Hero card (solid calm backdrop) */
+.hero {
+  position: relative;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #1C2532;
+  color: #FFFFFF;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hero-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 4px;
+}
+.hero-num {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+.hero-unit {
+  font-size: 19px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+  margin-left: 3px;
+}
+.hero-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.hero-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #FFFFFF;
+  border-radius: 999px;
+  transition: width 220ms ease-out;
+}
+.hero-formula {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.76);
+  padding-top: 2px;
+}
+.hero-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hero-btn {
+  appearance: none;
+  border: 0;
+  background: #FFFFFF;
+  color: #111214;
+  border-radius: 999px;
+  padding: 0 14px;
+  height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: transform 120ms ease-out;
+}
+.hero-btn.ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+.hero-btn:active { transform: scale(0.97); }
+
+/* Segmented tabs */
+.source-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.src-btn {
+  appearance: none;
+  border: 1px solid rgba(17, 18, 20, 0.08);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 11px 10px;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: transform 100ms ease, background 120ms ease, border-color 120ms ease;
+}
+@media (prefers-color-scheme: dark) {
+  .src-btn { border-color: rgba(255, 255, 255, 0.10); }
+}
+.src-btn:active { transform: scale(0.98); }
+.src-btn[disabled] { opacity: 0.6; cursor: wait; }
+.src-btn.ok {
+  border-color: rgba(6, 118, 71, 0.35);
+  background: var(--green-bg);
+}
+.src-btn.upload {
+  border-color: rgba(21, 94, 239, 0.28);
+  background: var(--blue-bg);
+}
+.src-btn-top {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.src-btn-sub {
+  font-size: 11px;
+  color: var(--quiet);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.src-btn.ok .src-btn-sub { color: var(--green); font-weight: 600; }
+.src-btn.upload .src-btn-sub { color: var(--blue); font-weight: 600; }
+.src-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.src-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 13px;
+}
+.src-status-label { font-weight: 600; color: var(--text); }
+.src-status-val { color: var(--quiet); text-align: right; font-size: 12px; }
+.src-status-label { font-weight: 600; color: var(--text); }
+.src-status-val { color: var(--quiet); text-align: right; font-size: 12px; }
+/* Inventory detail row (전체 재고 tab) */
+.inv-row {
+  padding: 13px 16px;
+  border-top: 1px solid rgba(17, 18, 20, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  .inv-row { border-top-color: rgba(255, 255, 255, 0.07); }
+}
+.inv-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.inv-title-wrap { min-width: 0; flex: 1; }
+.inv-sub {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+.inv-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.unit-toggle {
+  appearance: none;
+  border: 1px solid rgba(17, 18, 20, 0.14);
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0 10px;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  .unit-toggle { border-color: rgba(255, 255, 255, 0.16); }
+}
+.unit-toggle.tab-mode {
+  background: var(--blue-bg);
+  color: var(--blue);
+  border-color: rgba(21, 94, 239, 0.30);
+}
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.inv-cell {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.inv-cell.total {
+  background: var(--blue-bg);
+}
+.inv-cell-lbl {
+  font-size: 11px;
+  color: var(--quiet);
+  font-weight: 600;
+}
+.inv-cell.total .inv-cell-lbl { color: var(--blue); }
+.inv-cell-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.inv-cell-sub {
+  font-size: 10px;
+  color: var(--faint);
+}
+.inv-cell-sub {
+  font-size: 10px;
+  color: var(--faint);
+}
+.unit-bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--blue-bg);
+  border: 1px solid rgba(21, 94, 239, 0.18);
+}
+.unit-bulk-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.unit-seg {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 3px;
+  border-radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  .unit-seg { background: rgba(0, 0, 0, 0.25); }
+}
+.unit-seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.unit-seg-btn.active {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(21, 94, 239, 0.28);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 5px;
+  gap: 3px;
+}
+.tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  height: 44px;
+  border-radius: 15px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0 2px;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.tab.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.tab:active { transform: scale(0.97); }
+
+/* Controls card */
+.controls {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-box .glyph {
+  position: absolute;
+  left: 12px;
+  color: var(--faint);
+  pointer-events: none;
+}
+.search-input {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 44px;
+  border-radius: var(--radius-part);
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  padding: 0 38px 0 38px;
+  outline: none;
+}
+.search-input:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+.clear-x {
+  position: absolute;
+  right: 4px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.clear-x.show { display: inline-flex; }
+
+.chip-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  padding-bottom: 2px;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip {
+  appearance: none;
+  border: 0;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.chip:active { transform: scale(0.96); }
+
+/* List card */
+.group-card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 14px 16px 8px;
+  display: flex;
+  flex-direction: column;
+}
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 8px;
+}
+.group-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.group-count {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.med-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  min-height: 60px;
+  transition: opacity 150ms ease-out;
+}
+.med-row.done {
+  opacity: 0.48;
+}
+.med-row.done .med-name {
+  text-decoration: line-through;
+}
+.check-btn {
+  appearance: none;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1.5px solid var(--faint);
+  background: transparent;
+  color: var(--on-key);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  margin: 8px 0;
+  transition: transform 120ms ease-out;
+}
+.check-btn.checked {
+  border-color: var(--key);
+  background: var(--key);
+}
+.check-btn:active { transform: scale(0.92); }
+.check-hit {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  cursor: pointer;
+}
+.med-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.med-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.med-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.28;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  line-height: 1.3;
+}
+.badge.psych {
+  background: var(--red-bg);
+  color: var(--red);
+}
+.badge.edited {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+.badge.locked {
+  background: rgba(217, 119, 6, 0.16);
+  color: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  .badge.locked { color: #fbbf24; background: rgba(251, 191, 36, 0.20); }
+}
+.lock-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--fill);
+  color: var(--quiet);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  .lock-btn { border-color: rgba(255, 255, 255, 0.14); }
+}
+.lock-btn.locked {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  .lock-btn.locked {
+    background: rgba(251, 191, 36, 0.20);
+    border-color: rgba(251, 191, 36, 0.42);
+    color: #fbbf24;
+  }
+}
+.lock-btn:active { transform: scale(0.96); }
+.badge.replace {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+.badge.retire {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  .badge.retire { color: #fbbf24; background: rgba(251, 191, 36, 0.16); }
+}
+.med-meta {
+  font-size: 12px;
+  color: var(--quiet);
+  line-height: 1.35;
+}
+.qty-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.qty-step {
+  appearance: none;
+  border: 0;
+  width: 34px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 120ms ease-out;
+}
+.qty-step:active { transform: scale(0.92); }
+.qty-val {
+  min-width: 44px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.qty-val span {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--quiet);
+  display: block;
+}
+.edit-mini {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  width: 32px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Desktop wide grid */
+.list-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 780px) {
+  .hero-top { align-items: center; }
+  .hero-num { font-size: 42px; }
+  .list-grid.two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Settings / Update view */
+.panel {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.panel p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field label {
+  font-size: 12px;
+  color: var(--quiet);
+  font-weight: 600;
+}
+.field input, .field textarea, .field select {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  border-radius: var(--radius-part);
+  padding: 11px 12px;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+  width: 100%;
+}
+.field select {
+  background-color: #F4F5F7;
+  color: #111214;
+  border: 1px solid rgba(17, 18, 20, 0.12);
+}
+.field select option {
+  background-color: #FFFFFF;
+  color: #111214;
+}
+@media (prefers-color-scheme: dark) {
+  .field select {
+    background-color: #252830;
+    color: #F4F5F7;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .field select option {
+    background-color: #1B1D22;
+    color: #F4F5F7;
+  }
+}
+.field input:focus, .field textarea:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+.field textarea {
+  min-height: 100px;
+  resize: vertical;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  appearance: none;
+  border: 0;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 120ms ease-out;
+}
+.btn.primary {
+  background: var(--key);
+  color: var(--on-key);
+}
+.btn.danger {
+  background: var(--red-bg);
+  color: var(--red);
+}
+.btn:active { transform: scale(0.97); }
+
+.empty {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+/* Modal sheet for editing one med */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.44);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 40;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.backdrop.open { display: flex; }
+@media (min-width: 640px) {
+  .backdrop { align-items: center; }
+}
+.sheet {
+  background: var(--card);
+  border-radius: 24px;
+  width: 100%;
+  max-width: 460px;
+  padding: 20px 20px 18px;
+  box-shadow: var(--sheet-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.3;
+}
+.sheet-sub {
+  font-size: 12px;
+  color: var(--quiet);
+  margin: 3px 0 0;
+}
+.calc-preview {
+  background: var(--fill);
+  border-radius: var(--radius-part);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: var(--key);
+  color: var(--on-key);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  z-index: 60;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.hidden { display: none !important; }
+
+/* Static web app additions */
+.onboard {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 30px 22px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.onboard-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: rgba(122, 163, 97, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  line-height: 1;
+}
+.onboard-title {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.onboard-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--quiet);
+}
+.onboard-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 380px;
+  margin-top: 6px;
+}
+.onboard-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+}
+.onboard-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #7AA361;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.onboard-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+  width: 100%;
+}
+.sheet-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="glyph-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 6h11.5M8.5 12h11.5M8.5 18h11.5"></path>
+      <circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"></circle>
+      <circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"></circle>
+      <circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"></circle>
+    </symbol>
+    <symbol id="glyph-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v11"></path>
+      <path d="M7.5 10.5L12 15l4.5-4.5"></path>
+      <path d="M5 19h14"></path>
+    </symbol>
+    <symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="6.5"></circle>
+      <path d="M16 16l4.5 4.5"></path>
+    </symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 6l12 12M18 6L6 18"></path>
+    </symbol>
+    <symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20l1.1-4.6L16.8 3.7a2.1 2.1 0 0 1 3 3L8.1 18.4 4 20z"></path>
+      <path d="M14.6 5.9l3.5 3.5"></path>
+    </symbol>
+    <symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+    </symbol>
+    <symbol id="glyph-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14"></path>
+    </symbol>
+    <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14M5 12h14"></path>
+    </symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <header class="header">
+    <div class="header-left">
+      <img class="app-pic" src="./icon.svg" alt="">
+      <div class="title-block">
+        <h1 class="title">약품발주</h1>
+        <p class="subtitle" id="baseLabel">엑셀 파일을 첨부하면 시작돼요</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="copyBtn" type="button" title="유앤미팜 입력 목록 보기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-list"></use></svg>
+        목록
+      </button>
+      <a class="icon-btn" id="csvLink" download="유앤미팜_발주목록.csv" href="#" title="CSV 저장">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
+      </a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">유앤미팜 입력 남음</div>
+        <div class="hero-num"><span id="heroRemainItems">대기</span><span class="hero-unit">품목</span></div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-pill">총 발주 <span id="heroTotalBottles">0</span>통</div>
+        <div>향정 <span id="heroPsychCount">0</span>품목 포함</div>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span>유앤미팜 입력 진행</span>
+        <span id="heroProgressText">재고·사용량 파일 첨부 대기</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="heroProgressFill"></div></div>
+    </div>
+    <div class="hero-formula">
+      <span id="heroFormulaText">공식: 올림(((사용량 × <span id="heroTargetDays">30</span>/<span id="heroDays">30</span>일 × <span id="heroMargin">1.2</span>) − (미개봉 × 단위) − 캐니스터 낱개) ÷ 단위)</span>
+      <div class="hero-btn-row" id="usageDaysQuickRow" style="margin-top:4px;">
+        <span style="font-size:11px;color:rgba(255,255,255,0.78);margin-right:2px;align-self:center;">파일 기간</span>
+        <button class="hero-btn ghost" type="button" data-usage-days="7">7일</button>
+        <button class="hero-btn ghost" type="button" data-usage-days="10">10일</button>
+        <button class="hero-btn ghost" type="button" data-usage-days="14">14일</button>
+        <button class="hero-btn" type="button" data-usage-days="30">30일</button>
+        <button class="hero-btn ghost" type="button" id="usageDaysCustomToggle">직접입력</button>
+      </div>
+      <div id="usageDaysCustomBox" class="hidden" style="display:flex;align-items:center;gap:6px;width:100%;margin-top:4px;">
+        <input id="usageDaysCustomInput" type="number" step="1" min="1" max="365" placeholder="예: 21" style="width:92px;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;font-size:13px;font-family:inherit;outline:none;">
+        <span style="font-size:12px;color:rgba(255,255,255,0.85);">일치</span>
+        <button class="hero-btn" type="button" id="usageDaysCustomApply">적용</button>
+      </div>
+      <div class="hero-btn-row" id="targetDaysQuickRow" style="margin-top:4px;">
+        <span style="font-size:11px;color:rgba(255,255,255,0.78);margin-right:2px;align-self:center;">환산 기준</span>
+        <button class="hero-btn ghost" type="button" data-target-days="raw">그대로</button>
+        <button class="hero-btn ghost" type="button" data-target-days="7">1주</button>
+        <button class="hero-btn ghost" type="button" data-target-days="14">2주</button>
+        <button class="hero-btn" type="button" data-target-days="30">1달</button>
+        <button class="hero-btn ghost" type="button" id="targetDaysCustomToggle">직접입력</button>
+      </div>
+      <div id="targetDaysCustomBox" class="hidden" style="display:flex;align-items:center;gap:6px;width:100%;margin-top:4px;">
+        <input id="targetDaysCustomInput" type="number" step="1" min="1" max="365" placeholder="예: 45" style="width:92px;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;font-size:13px;font-family:inherit;outline:none;">
+        <span style="font-size:12px;color:rgba(255,255,255,0.85);">일치 기준</span>
+        <button class="hero-btn" type="button" id="targetDaysCustomApply">적용</button>
+      </div>
+      <div class="hero-btn-row" id="marginQuickRow">
+        <button class="hero-btn ghost" type="button" data-margin-pct="0">0%</button>
+        <button class="hero-btn ghost" type="button" data-margin-pct="10">10%</button>
+        <button class="hero-btn" type="button" data-margin-pct="20">20%</button>
+        <button class="hero-btn ghost" type="button" data-margin-pct="30">30%</button>
+        <button class="hero-btn ghost" type="button" data-margin-pct="50">50%</button>
+        <button class="hero-btn ghost" type="button" id="marginCustomToggle">직접입력</button>
+        <button class="hero-btn" id="copyHeroBtn" type="button">요약 텍스트 보기</button>
+      </div>
+      <div id="marginCustomBox" class="hidden" style="display:flex;align-items:center;gap:6px;width:100%;margin-top:4px;">
+        <input id="marginCustomInput" type="number" step="1" min="0" max="200" placeholder="예: 15" style="width:92px;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;font-size:13px;font-family:inherit;outline:none;">
+        <span style="font-size:12px;color:rgba(255,255,255,0.85);">%</span>
+        <button class="hero-btn" type="button" id="marginCustomApply">적용</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="source-bar" aria-label="재고·사용량 불러오기">
+    <button class="src-btn" id="btnSyncNormal" type="button">
+      <span class="src-btn-top">일반약 재고</span>
+      <span class="src-btn-sub" id="subSyncNormal">엑셀 파일 첨부</span>
+    </button>
+    <input id="normalFileInput" type="file" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+    <button class="src-btn upload" id="btnUploadPsych" type="button">
+      <span class="src-btn-top">향정 재고</span>
+      <span class="src-btn-sub" id="subUploadPsych">엑셀 파일 첨부</span>
+    </button>
+    <input id="psychFileInput" type="file" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+    <button class="src-btn upload" id="btnUploadUsage" type="button">
+      <span class="src-btn-top">이지스 사용량</span>
+      <span class="src-btn-sub" id="subUploadUsage">엑셀 파일 첨부</span>
+    </button>
+    <input id="usageFileInput" type="file" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="all" type="button">전체 재고</button>
+    <button class="tab" data-tab="alpha" type="button">발주(가나다)</button>
+    <button class="tab" data-tab="order" type="button">발주(제약사)</button>
+    <button class="tab" data-tab="unorder" type="button">미발주</button>
+    <button class="tab" data-tab="manage" type="button">설정</button>
+  </nav>
+
+  <section id="controlsBar" class="controls">
+    <div class="search-box">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+      <input class="search-input" id="searchInput" type="search" placeholder="약품명·제약사 검색">
+      <button class="clear-x" id="clearSearch" type="button" aria-label="검색어 지우기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="chip-row" id="chipRow">
+      <button class="chip active" data-filter="all" type="button">전체</button>
+      <button class="chip" data-filter="todo" type="button" id="todoFilterChip">주문 미완료만</button>
+      <button class="chip" data-filter="psych" type="button">향정만</button>
+      <button class="chip" data-filter="normal" type="button">일반만</button>
+      <button class="chip" data-sort="maker" type="button" id="sortToggle">제약사별 묶기</button>
+      <button class="chip" type="button" id="openAddDrugBtn" style="margin-left:auto;background:var(--blue-bg);color:var(--blue);border-color:rgba(21,94,239,0.28);font-weight:700;">+ 신규 약품</button>
+    </div>
+    <div class="unit-bulk-bar" id="unitBulkBar">
+      <span class="unit-bulk-label">표기 단위 일괄 변경</span>
+      <div class="unit-seg" role="group" aria-label="표기 단위 일괄 변경">
+        <button class="unit-seg-btn" data-unit-all="bottle" type="button" id="bulkBottleBtn">일괄 통</button>
+        <button class="unit-seg-btn" data-unit-all="tab" type="button" id="bulkTabBtn">일괄 정</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="listContainer" class="list-grid"></main>
+
+  <section id="manageView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="panel">
+      <h2>대체/전환 약품 연결</h2>
+      <p>기존 약(소진 대상)과 신규 약(발주 대상)을 이름으로 검색해 누르세요. 연결되면 <strong>사용량과 보유 재고를 모두 낱개(정)로 합산</strong>해 신규 약 발주량을 계산하고, 기존 약은 발주 0통으로 고정해요.</p>
+      <div id="replaceList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="repOldSearch">① 기존 약 (소진 대상)</label>
+          <input id="repOldSearch" type="search" placeholder="약품명 일부 입력">
+          <div id="repOldPicked" style="margin-top:4px;"></div>
+          <div id="repOldResults" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
+        </div>
+        <div class="field">
+          <label for="repNewSearch">② 신규 약 (발주 대상)</label>
+          <input id="repNewSearch" type="search" placeholder="약품명 일부 입력">
+          <div id="repNewPicked" style="margin-top:4px;"></div>
+          <div id="repNewResults" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn primary" id="addReplaceBtn" type="button">선택한 두 약 연결 추가</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>파일 기준일 상세</h2>
+      <p>파일 첨부는 상단 3개 버튼에서 바로 하시면 되고, 여기서는 각 파일의 첨부 시각과 건수를 확인하실 수 있어요. 첨부한 파일은 이 브라우저 안에서만 읽고 저장되며 외부로 전송되지 않아요. 구글 드라이브 자동 동기화는 지원하지 않으니, 드라이브의 최신 약품재고 엑셀을 내려받아 첨부해 주세요.</p>
+      <div class="src-status-list">
+        <div class="src-status-row">
+          <span class="src-status-label">① 일반약 재고 (엑셀 첨부)</span>
+          <span class="src-status-val" id="stNormal">아직 첨부 안 됨</span>
+        </div>
+        <div class="src-status-row">
+          <span class="src-status-label">② 향정 재고 (엑셀 첨부)</span>
+          <span class="src-status-val" id="stPsych">아직 첨부 안 됨</span>
+        </div>
+        <div class="src-status-row">
+          <span class="src-status-label">③ 이지스 사용량</span>
+          <span class="src-status-val" id="stUsage">아직 첨부 안 됨</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="exportCsvBtn2" type="button">발주 CSV 저장</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>표기 단위 일괄 설정</h2>
+      <p>미개봉과 캐니스터를 <strong>통 단위</strong>로 볼지 <strong>정(낱개) 단위</strong>로 볼지 전체에 한 번에 적용해요. 일부 약품만 바꾸려면 해당 약품의 ✏️ 수정 버튼에서 따로 고르시면 돼요.</p>
+      <div class="field-grid">
+        <div class="field">
+          <label for="globalUnopDisp">미개봉 표기 (전체)</label>
+          <select id="globalUnopDisp">
+            <option value="bottle">통 단위 (예: 2통)</option>
+            <option value="tab">낱개 단위 (예: 200정)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="globalCanDisp">캐니스터 표기 (전체)</label>
+          <select id="globalCanDisp">
+            <option value="bottle">통 단위 (예: 1통)</option>
+            <option value="tab">낱개 단위 (예: 100정)</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="saveDispBtn" type="button">표기 단위 일괄 적용</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>여유분(%) 설정</h2>
+      <p>3번 파일(이지스 사용량)을 환산한 값에 더할 여유 비율입니다. 기본값은 <strong>20% (×1.2)</strong>이며, 변경 즉시 전체 구매량이 다시 계산돼요.</p>
+      <div class="field-grid">
+        <div class="field">
+          <label for="marginPctInput">여유분 % (0 ~ 200)</label>
+          <input id="marginPctInput" type="number" step="5" min="0" max="200" value="20">
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button class="btn primary" id="saveMarginBtn" type="button">여유분 적용</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>CSV / 엑셀 붙여넣기로 빠른 반영</h2>
+      <p>PC 엑셀에서 복사해 붙여넣으면 약품명 기준으로 사용량이나 잔량을 바로 덮어쓸 수 있어요. (형식: 약품명, 탭/쉼표, 숫자)</p>
+      <div class="field">
+        <label for="pasteType">반영할 항목</label>
+        <select id="pasteType">
+          <option value="usageTab">이지스 지난달 사용량 (정 단위)</option>
+          <option value="usageBot">지난달 사용량 (통 단위 → 단위 곱해 환산)</option>
+          <option value="unopened">미개봉 잔량 (통 단위)</option>
+          <option value="canister">캐니스터 잔량 (통 단위)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pasteArea">붙여넣기 (한 줄에 한 약품)</label>
+        <textarea id="pasteArea" placeholder="예:&#10;약품명A	1800&#10;약품명B	2600"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="applyPasteBtn" type="button">목록에 반영</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>초기화</h2>
+      <p>이번 달 유앤미팜 입력 체크만 지우거나, 직접 수정한 수량을 첨부한 파일 기준으로 되돌릴 수 있어요. 첨부한 엑셀과 이 브라우저에 저장된 내용을 모두 지우려면 맨 아래 버튼을 누르세요.</p>
+      <div class="btn-row">
+        <button class="btn" id="resetDoneBtn" type="button">입력 체크만 초기화</button>
+        <button class="btn" id="resetAllBtn" type="button">수정 값 전체 초기화</button>
+        <button class="btn danger" id="resetSourceBtn" type="button">첨부·저장 데이터 모두 지우기</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Edit modal -->
+<div class="backdrop" id="editBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title" id="editTitle">약품 수정</h3>
+        <p class="sheet-sub" id="editSub"></p>
+      </div>
+      <button class="icon-btn" id="closeEditBtn" type="button" style="background:var(--fill);" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="edUnit">1통 단위 (정/캡슐)</label>
+        <input id="edUnit" type="number" min="1" step="1">
+      </div>
+      <div class="field">
+        <label for="edUsage">지난달 사용량 (정)</label>
+        <input id="edUsage" type="number" min="0" step="1">
+      </div>
+      <div class="field">
+        <label for="edUnopened" id="lblEdUnopened">미개봉 잔량 (통)</label>
+        <input id="edUnopened" type="text" inputmode="decimal" placeholder="예: 2 또는 30T, 50C, 120정">
+      </div>
+      <div class="field">
+        <label for="edCanister" id="lblEdCanister">캐니스터 잔량 (통)</label>
+        <input id="edCanister" type="text" inputmode="decimal" placeholder="예: 0.5 또는 30T, 50C, 120정">
+      </div>
+      <div class="field">
+        <label for="edUnopDisp">이 약품 미개봉 표기</label>
+        <select id="edUnopDisp">
+          <option value="">일괄 설정 따름</option>
+          <option value="bottle">통 단위</option>
+          <option value="tab">낱개(정) 단위</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="edCanDisp">이 약품 캐니스터 표기</label>
+        <select id="edCanDisp">
+          <option value="">일괄 설정 따름</option>
+          <option value="bottle">통 단위</option>
+          <option value="tab">낱개(정) 단위</option>
+        </select>
+      </div>
+    </div>
+    <div class="calc-preview" id="editCalcPreview"></div>
+    <div class="btn-row" style="justify-content:space-between;">
+      <button class="btn" id="resetOneBtn" type="button">이 약품 초기화</button>
+      <button class="btn primary" id="saveEditBtn" type="button" style="min-width:110px;">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add new drug modal -->
+<div class="backdrop" id="addDrugBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title">신규 약품 발주 추가</h3>
+        <p class="sheet-sub">목록에 없는 신규 약물을 추가하면 발주 탭에 바로 들어가요.</p>
+      </div>
+      <button class="icon-btn" id="closeAddDrugBtn" type="button" style="background:var(--fill);" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="field" style="grid-column:1 / -1;">
+        <label for="newDrugName">약품명 (필수)</label>
+        <input id="newDrugName" type="text" placeholder="예: 신규정10mg">
+      </div>
+      <div class="field">
+        <label for="newDrugMaker">제약사</label>
+        <input id="newDrugMaker" type="text" placeholder="예: ○○제약">
+      </div>
+      <div class="field">
+        <label for="newDrugType">구분</label>
+        <select id="newDrugType">
+          <option value="normal">일반약</option>
+          <option value="psych">향정</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="newDrugUnit">1통당 개수 (정/캡슐)</label>
+        <input id="newDrugUnit" type="number" min="1" step="1" value="30">
+      </div>
+      <div class="field">
+        <label for="newDrugQty">발주 통수</label>
+        <input id="newDrugQty" type="number" min="0" step="1" value="1">
+      </div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-end;margin-top:8px;">
+      <button class="btn primary" id="saveNewDrugBtn" type="button" style="min-width:120px;">발주 목록에 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- Plain text sheet for press-and-hold copy -->
+<div class="backdrop" id="textBackdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h3 class="sheet-title">유앤미팜 입력용 목록</h3>
+        <p class="sheet-sub">전체 복사 버튼을 누르거나, 길게 눌러 전체 선택·복사하실 수 있어요.</p>
+      </div>
+      <button class="icon-btn" id="closeTextBtn" type="button" style="background:var(--fill);" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <textarea id="orderSummaryText" readonly style="min-height:240px;font-size:14px;user-select:text;-webkit-user-select:text;"></textarea>
+    </div>
+    <div class="sheet-row">
+      <button class="btn primary" id="copyTextBtn" type="button">전체 복사</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="./vendor/xlsx.full.min.js"></script>
+<script>
+if (typeof XLSX === 'undefined') {
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  s.async = true;
+  document.head.appendChild(s);
+}
+</script>
+<script>
+/* 약품발주 — GitHub Pages용 정적 웹앱
+ * - 내장 약품 데이터 0건 (BASE_DATA = [])
+ * - 첨부한 엑셀(.xlsx/.xls/.csv)은 브라우저 안(SheetJS)에서만 읽고 localStorage에만 저장
+ * - 외부 서버 전송 없음
+ */
+const BASE_DATA = [];
+
+const K_SOURCE = 'med_source_data';
+const K_DONE = id => 'med_done_' + id;
+const K_ITEM = id => 'med_item_' + id;
+const K_OV   = id => 'med_ov_' + id;
+const K_LOCK = id => 'med_lock_' + id;
+
+function isLocked(id) {
+  return localStorage.getItem(K_LOCK(id)) === '1';
+}
+
+function lockIconSvg(locked) {
+  if (locked) {
+    return '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"></path></svg>';
+  }
+  return '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.2 7V5a2.8 2.8 0 0 1 5.3-1.3"></path></svg>';
+}
+
+function clearUnlockedOverrides(opts = {}) {
+  const scope = opts.scope || 'all';
+  const clearDone = Boolean(opts.clearDone);
+  const allItems = activeData.concat(getCustomItems());
+  let cleared = 0;
+  let kept = 0;
+  allItems.forEach(d => {
+    if (scope === 'normal' && d.psych) return;
+    if (scope === 'psych' && !d.psych) return;
+    const hasOv = localStorage.getItem(K_OV(d.id)) !== null;
+    const rawItem = localStorage.getItem(K_ITEM(d.id));
+    let hasItemQty = false;
+    let dispOnly = null;
+    if (rawItem) {
+      try {
+        const obj = JSON.parse(rawItem);
+        if (obj && typeof obj === 'object') {
+          if (obj.unopened !== undefined || obj.canister !== undefined || obj.usageTab !== undefined || obj.unit !== undefined) {
+            hasItemQty = true;
+          }
+          if (obj.unopenedDisp || obj.canisterDisp) {
+            dispOnly = {};
+            if (obj.unopenedDisp) dispOnly.unopenedDisp = obj.unopenedDisp;
+            if (obj.canisterDisp) dispOnly.canisterDisp = obj.canisterDisp;
+          }
+        }
+      } catch (e) {}
+    }
+    if (isLocked(d.id)) {
+      if (hasOv || hasItemQty) kept++;
+      return;
+    }
+    let touched = false;
+    if (hasOv) {
+      localStorage.removeItem(K_OV(d.id));
+      touched = true;
+    }
+    if (hasItemQty) {
+      if (dispOnly) localStorage.setItem(K_ITEM(d.id), JSON.stringify(dispOnly));
+      else localStorage.removeItem(K_ITEM(d.id));
+      touched = true;
+    }
+    if (clearDone && localStorage.getItem(K_DONE(d.id)) !== null) {
+      localStorage.removeItem(K_DONE(d.id));
+    }
+    if (touched) cleared++;
+  });
+  return { cleared, kept };
+}
+
+const K_MARGIN = 'med_margin';
+const K_USAGE_DAYS = 'med_usage_days';
+const K_TARGET_DAYS = 'med_target_days';
+const K_DISP_UNOP = 'med_disp_unopened';
+const K_DISP_CAN  = 'med_disp_canister';
+const K_CUSTOM_IDS = 'med_custom_ids';
+const K_CUSTOM = id => 'med_custom_' + id;
+const K_REPLACE = 'med_replace_map';
+// 실제 약품 연결 시드는 넣지 않습니다 (빈 상태로 시작).
+const DEFAULT_REPLACE_MAP = {};
+
+function getReplaceMap() {
+  const raw = localStorage.getItem(K_REPLACE);
+  if (raw === null) return { ...DEFAULT_REPLACE_MAP };
+  try {
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === 'object') ? obj : {};
+  } catch (e) {
+    return { ...DEFAULT_REPLACE_MAP };
+  }
+}
+
+function saveReplaceMap(map) {
+  localStorage.setItem(K_REPLACE, JSON.stringify(map || {}));
+}
+
+function getCustomIds() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(K_CUSTOM_IDS) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function getCustomItems() {
+  const out = [];
+  getCustomIds().forEach(id => {
+    try {
+      const obj = JSON.parse(localStorage.getItem(K_CUSTOM(id)) || 'null');
+      if (obj && obj.name) out.push({ ...obj, id, _custom: true });
+    } catch (e) {}
+  });
+  return out;
+}
+
+function getGlobalDisp(which) {
+  const v = localStorage.getItem(which === 'unopened' ? K_DISP_UNOP : K_DISP_CAN);
+  return v === 'tab' ? 'tab' : 'bottle';
+}
+
+function getEffectiveDisp(item, which) {
+  const ov = which === 'unopened' ? item.unopenedDisp : item.canisterDisp;
+  if (ov === 'tab' || ov === 'bottle') return ov;
+  return getGlobalDisp(which);
+}
+
+function parseNoteTabs(note) {
+  if (!note) return null;
+  const m = String(note).match(/(\d+(?:\.\d+)?)\s*(?:T|C|정|캡슐|매)(?![A-Za-z가-힣])/i);
+  return m ? Math.round(parseFloat(m[1])) : null;
+}
+
+function parseQtyInput(rawVal, defaultMode, unit) {
+  const s = String(rawVal == null ? '' : rawVal).trim().replace(/,/g, '');
+  if (!s) return { num: 0, isPiece: defaultMode === 'tab', note: '' };
+  const pm = s.match(/^(\d+(?:\.\d+)?)\s*(T|C|정|캡슐|매)$/i);
+  if (pm) {
+    const n = Math.max(0, parseFloat(pm[1]) || 0);
+    return { num: n, isPiece: true, note: `${Math.round(n)}${pm[2]}` };
+  }
+  const nm = s.match(/(\d+(?:\.\d+)?)/);
+  const n = nm ? Math.max(0, parseFloat(nm[1]) || 0) : 0;
+  const noteTabs = parseNoteTabs(s);
+  if (noteTabs !== null) {
+    return { num: noteTabs, isPiece: true, note: s };
+  }
+  return { num: n, isPiece: defaultMode === 'tab', note: '' };
+}
+
+function formatQtyDisplay(item, which) {
+  const mode = getEffectiveDisp(item, which);
+  const unit = Math.max(1, Number(item.unit) || 1);
+  const bottles = Math.max(0, Number(which === 'unopened' ? item.unopened : item.canister) || 0);
+  const rawNote = which === 'canister' ? item.canNote : item.unopNote;
+  const nt = parseNoteTabs(rawNote);
+  if (mode === 'tab' || nt !== null) {
+    if (nt !== null) return `${nt}정`;
+    const tabs = Math.round(bottles * unit);
+    return `${tabs}정`;
+  }
+  const bStr = Number.isInteger(bottles) ? String(bottles) : String(Math.round(bottles * 100) / 100);
+  const note = rawNote ? `(${escapeHtml(rawNote)})` : '';
+  return `${bStr}통${note}`;
+}
+
+/* =====================================================================
+ * 파일 파싱 (기존 app.py의 openpyxl/xlrd/csv 파싱 로직을 브라우저로 이식)
+ * ===================================================================== */
+
+function round2(v) { return Math.round(v * 100) / 100; }
+
+// Python round()의 짝수 반올림과 같게 (106.5 → 106) — app.py의 int(round(v))와 맞춤
+function pyRoundInt(v) {
+  const f = Math.floor(v);
+  const diff = v - f;
+  if (Math.abs(diff - 0.5) < 1e-9) return (f % 2 === 0) ? f : f + 1;
+  return Math.round(v);
+}
+
+function normKey(name) {
+  return String(name == null ? '' : name).trim().toLowerCase().replace(/\s+/g, '');
+}
+
+// app.py: _parse_num — "3T", "12정", "50C", "120캡슐", "1,200" 등에서 숫자와 단위 메모를 분리
+function parseNum(val) {
+  if (val === null || val === undefined) return { num: 0, note: '' };
+  if (typeof val === 'number') return { num: isFinite(val) ? val : 0, note: '' };
+  const s = String(val).trim();
+  if (!s) return { num: 0, note: '' };
+  const plain = s.replace(/,/g, '');
+  if (plain !== '' && isFinite(Number(plain))) return { num: Number(plain), note: '' };
+  const m = s.match(/(\d+(?:\.\d+)?)\s*(T|C|정|캡슐|매)?/i);
+  if (m) return { num: parseFloat(m[1]), note: s };
+  return { num: 0, note: s };
+}
+
+function isPieceNote(note) {
+  if (!note) return false;
+  return /\d+(?:\.\d+)?\s*(?:T|C|정|캡슐|매)(?![A-Za-z가-힣])/i.test(String(note).trim());
+}
+
+function guessUnit(name) {
+  const s = String(name == null ? '' : name).trim();
+  let m = s.match(/(\d+)\s*(?:T|정|캡슐|매)\s*\)?$/i);
+  if (m) return Math.max(1, parseInt(m[1], 10));
+  m = s.match(/[/(\s](\d+)\s*\)?$/i);
+  if (m) return Math.max(1, parseInt(m[1], 10));
+  return 1;
+}
+
+// Python의 `value or ""`와 같은 의미 (0, '', None, False → 빈 문자열)
+function cellStr(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number' && v === 0) return '';
+  if (typeof v === 'boolean' && !v) return '';
+  return String(v).trim();
+}
+
+function cellNotEmpty(v) {
+  if (v === null || v === undefined) return false;
+  if (typeof v === 'number' && v === 0) return false;
+  if (typeof v === 'boolean' && !v) return false;
+  if (typeof v === 'string') return v.trim() !== '';
+  return true;
+}
+
+function sheetToRows(ws, limitRows) {
+  if (!ws) return [];
+  const all = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
+  const maxR = limitRows ? Math.min(limitRows, all.length) : all.length;
+  const out = [];
+  for (let r = 0; r < maxR; r++) {
+    const row = all[r] || [];
+    out.push(row.slice(0, 20));
+  }
+  return out;
+}
+
+// app.py: _parse_drive_xlsx — 약품재고 통합 엑셀(Sheet1 / 일반약품 / 향정) 파싱
+function parseStockWorkbook(wb) {
+  const names = (wb && wb.SheetNames) || [];
+  const findSheet = target => {
+    const hit = names.find(n => String(n).trim() === target);
+    return hit || null;
+  };
+  const normalByKey = {};
+  const psychByKey = {};
+
+  const s1 = findSheet('Sheet1');
+  if (s1) {
+    const rows = sheetToRows(wb.Sheets[s1]);
+    for (let r = 2; r < rows.length; r++) {          // 3행부터 (1행 제목, 2행 헤더)
+      const row = rows[r] || [];
+      const nameRaw = row[1];                         // 2열: 코드명(약품명)
+      if (nameRaw === null || nameRaw === undefined || String(nameRaw).trim() === '') continue;
+      const name = String(nameRaw).trim();
+      const maker = cellStr(row[0]).replace(/\(주\)/g, '').trim() || '기타';   // 1열: 업체명
+      const uVal = parseNum(row[2]).num;              // 3열: 단위
+      const unit = uVal > 0 ? Math.max(1, Math.round(uVal)) : guessUnit(name);
+      const un = parseNum(row[6]);                    // 7열: 미개봉 잔량
+      let unopened = (isPieceNote(un.note) && unit > 0) ? un.num / unit : un.num;
+      const can = parseNum(row[7]);                   // 8열: 캐니스터
+      let canister = (isPieceNote(can.note) && unit > 0) ? can.num / unit : can.num;
+      normalByKey[normKey(name)] = {
+        name, maker, unit,
+        unopened: round2(Math.max(0, unopened)), unopNote: un.note,
+        canister: round2(Math.max(0, canister)), canNote: can.note,
+        psych: false,
+      };
+    }
+  }
+
+  const gen = findSheet('일반약품');
+  if (gen) {
+    const rows = sheetToRows(wb.Sheets[gen]);
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const val = row[0];
+      if (val === null || val === undefined || String(val).trim() === '') continue;
+      const name = String(val).trim();
+      const k = normKey(name);
+      if (!normalByKey[k]) {
+        normalByKey[k] = {
+          name, maker: '기타', unit: guessUnit(name),
+          unopened: 0.0, unopNote: '', canister: 0.0, canNote: '',
+          psych: false,
+        };
+      }
+    }
+  }
+
+  const psy = findSheet('향정');
+  if (psy) {
+    const rows = sheetToRows(wb.Sheets[psy]);
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const val = row[0];
+      if (val === null || val === undefined || String(val).trim() === '') continue;
+      const name = String(val).trim();
+      const k = normKey(name);
+      psychByKey[k] = {
+        name, maker: '기타', unit: guessUnit(name),
+        unopened: null, unopNote: '', canister: null, canNote: '',
+        psych: true,
+      };
+    }
+  }
+
+  return {
+    normal: Object.keys(normalByKey).map(k => normalByKey[k]),
+    psych: Object.keys(psychByKey).map(k => psychByKey[k]),
+  };
+}
+
+const SKIP_NAME_WORDS = ['합계', '총계', '소계', '약품명', '약품명칭', '품목명', '제약회사'];
+const USAGE_NAME_HINTS = ['약품명칭', '약품명', '품목명', '제품명', '약명', '명칭', '코드명', '약품'];
+const USAGE_QTY_HINTS = ['총투여량', '투여량', '사용량', '총사용', '처방량', '총량', '출고', '수량', '합계', '사용'];
+
+// app.py: _parse_usage_rows — 이지스 사용량 표 파싱 (약품명칭·총투여량 열 인식)
+function parseUsageRows(rows) {
+  let headerIdx = null;
+  let nameCol = null;
+  let qtyCol = null;
+
+  const limit = Math.min(25, rows.length);
+  for (let i = 0; i < limit; i++) {
+    const row = rows[i] || [];
+    const normCells = row.map(c => String(c === null || c === undefined ? '' : c).trim().replace(/ /g, ''));
+    let nc = null;
+    let qc = null;
+    for (let ci = 0; ci < normCells.length; ci++) {
+      const txt = normCells[ci];
+      if (nc === null && USAGE_NAME_HINTS.some(h => txt.includes(h)) && !txt.includes('코드') && !txt.includes('제약')) nc = ci;
+      if (qc === null && USAGE_QTY_HINTS.some(h => txt.includes(h)) && !txt.includes('단위') && !txt.includes('금액') && !txt.includes('단가')) qc = ci;
+    }
+    if (nc !== null && qc !== null && nc !== qc) {
+      headerIdx = i;
+      nameCol = nc;
+      qtyCol = qc;
+      break;
+    }
+  }
+
+  const dataRows = headerIdx !== null ? rows.slice(headerIdx + 1) : rows;
+  const agg = {};
+  const order = [];
+  for (const row of dataRows) {
+    if (!row || !row.length) continue;
+    let rawName = null;
+    let rawQty = null;
+    if (nameCol !== null && qtyCol !== null) {
+      if (Math.max(nameCol, qtyCol) >= row.length) continue;
+      rawName = row[nameCol];
+      rawQty = row[qtyCol];
+    } else {
+      for (const c of row) {
+        if (rawName === null && typeof c === 'string' && c.trim().length >= 2 && !/^[\d.,\-\/\s]+$/.test(c.trim())) {
+          rawName = c;
+        } else if (rawName !== null && rawQty === null) {
+          const num = parseNum(c).num;
+          if (num > 0 || (typeof c === 'number' && c === 0)) {
+            rawQty = c;
+            break;
+          }
+        }
+      }
+    }
+    if (rawName === null || rawName === undefined || String(rawName).trim() === '') continue;
+    const name = String(rawName).trim();
+    if (SKIP_NAME_WORDS.some(s => name.includes(s))) continue;
+    let qty = parseNum(rawQty).num;
+    if (qty < 0) qty = Math.abs(qty);
+    const k = normKey(name);
+    if (agg[k]) {
+      agg[k].usageTab += qty;
+    } else {
+      agg[k] = { name, usageTab: qty };
+      order.push(k);
+    }
+  }
+
+  return order
+    .map(k => ({ name: agg[k].name, usageTab: pyRoundInt(agg[k].usageTab) }))
+    .filter(e => e.usageTab >= 0);
+}
+
+const PSYCH_NAME_HINTS = ['약품명칭', '약품명', '품목명', '제품명', '약명', '명칭', '코드명', '약품'];
+const PSYCH_MAKER_HINTS = ['제약회사', '제약사', '제조사', '회사'];
+const PSYCH_UNIT_HINTS = ['포장단위', '규격', '단위', '통단위'];
+const PSYCH_UNOPENED_HINTS = ['미개봉', '현재고', '재고량', '재고수량', '재고', '잔량', '보유량', '수량', '실사', '통수'];
+const PSYCH_CAN_HINTS = ['캐니스터', '개봉', '반통', '낱개'];
+
+// app.py: _parse_psych_rows — 향정 재고 표 파싱
+function parsePsychRows(rows) {
+  let headerIdx = null;
+  let nameCol = null, makerCol = null, unitCol = null, unopenedCol = null, canCol = null;
+
+  const limit = Math.min(25, rows.length);
+  for (let i = 0; i < limit; i++) {
+    const row = rows[i] || [];
+    const normCells = row.map(c => String(c === null || c === undefined ? '' : c).trim().replace(/ /g, ''));
+    let nc = null, mc = null, uc = null, uoc = null, cc = null;
+    for (let ci = 0; ci < normCells.length; ci++) {
+      const txt = normCells[ci];
+      if (!txt) continue;
+      if (nc === null && PSYCH_NAME_HINTS.some(h => txt.includes(h)) && !txt.includes('코드') && !txt.includes('제약')) {
+        nc = ci;
+      } else if (mc === null && PSYCH_MAKER_HINTS.some(h => txt.includes(h))) {
+        mc = ci;
+      } else if (uc === null && PSYCH_UNIT_HINTS.some(h => txt.includes(h)) && !txt.includes('금액')) {
+        uc = ci;
+      } else if (cc === null && PSYCH_CAN_HINTS.some(h => txt.includes(h))) {
+        cc = ci;
+      } else if (uoc === null && PSYCH_UNOPENED_HINTS.some(h => txt.includes(h)) && !txt.includes('금액') && !txt.includes('단가')) {
+        uoc = ci;
+      }
+    }
+    if (nc !== null && (uoc !== null || cc !== null || mc !== null || uc !== null)) {
+      headerIdx = i;
+      nameCol = nc; makerCol = mc; unitCol = uc; unopenedCol = uoc; canCol = cc;
+      break;
+    }
+  }
+
+  const dataRows = headerIdx !== null ? rows.slice(headerIdx + 1) : rows;
+  const byKey = {};
+  const order = [];
+  for (const row of dataRows) {
+    if (!row || !row.length) continue;
+    let rawName = null;
+    if (nameCol !== null) {
+      if (nameCol >= row.length) continue;
+      rawName = row[nameCol];
+    } else {
+      for (const c of row) {
+        if (typeof c === 'string' && c.trim().length >= 2 && !/^[\d.,\-\/\s]+$/.test(c.trim())) {
+          rawName = c;
+          break;
+        }
+      }
+    }
+    if (rawName === null || rawName === undefined || String(rawName).trim() === '') continue;
+    const name = String(rawName).trim();
+    if (SKIP_NAME_WORDS.some(s => name.includes(s))) continue;
+
+    let maker = '기타';
+    if (makerCol !== null && makerCol < row.length && cellStr(row[makerCol]) !== '') {
+      maker = cellStr(row[makerCol]).replace(/\(주\)/g, '').trim() || '기타';
+    }
+
+    let unit = guessUnit(name);
+    if (unitCol !== null && unitCol < row.length) {
+      const uv = parseNum(row[unitCol]).num;
+      if (uv > 0) unit = Math.max(1, Math.round(uv));
+    }
+
+    let unopened = null;
+    let unopNote = '';
+    if (unopenedCol !== null && unopenedCol < row.length && cellNotEmpty(row[unopenedCol])) {
+      const p = parseNum(row[unopenedCol]);
+      unopNote = p.note;
+      unopened = (isPieceNote(p.note) && unit > 0) ? round2(Math.max(0, p.num / unit)) : round2(Math.max(0, p.num));
+    }
+
+    let canister = null;
+    let canNote = '';
+    if (canCol !== null && canCol < row.length && cellNotEmpty(row[canCol])) {
+      const p = parseNum(row[canCol]);
+      canNote = p.note;
+      canister = (isPieceNote(p.note) && unit > 0) ? round2(Math.max(0, p.num / unit)) : round2(Math.max(0, p.num));
+    }
+
+    const k = normKey(name);
+    if (!byKey[k]) order.push(k);
+    byKey[k] = {
+      name, maker, unit,
+      unopened, unopNote,
+      canister, canNote,
+      psych: true,
+    };
+  }
+  return order.map(k => byKey[k]);
+}
+
+function decodeText(bytes) {
+  const encs = ['utf-8', 'euc-kr'];
+  for (const enc of encs) {
+    try {
+      return new TextDecoder(enc, { fatal: true }).decode(bytes);
+    } catch (e) {}
+  }
+  try {
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch (e) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return s;
+  }
+}
+
+function parseDelimited(text, delim) {
+  const s = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"' && field === '') {
+      inQuotes = true;
+    } else if (ch === delim) {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch === '\r') {
+      if (s[i + 1] !== '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      }
+    } else {
+      field += ch;
+    }
+  }
+  if (field !== '' || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function parseHtmlTableRows(htmlText) {
+  let doc;
+  try {
+    doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  } catch (e) {
+    return [];
+  }
+  const out = [];
+  doc.querySelectorAll('tr').forEach(tr => {
+    const cells = Array.from(tr.querySelectorAll('th,td')).map(td => (td.textContent || '').trim());
+    if (cells.some(c => c)) out.push(cells);
+  });
+  return out;
+}
+
+// app.py: _extract_rows_from_bytes — 매직 바이트로 xlsx/xls(BIFF)/HTML표/TSV/CSV 구분
+function extractRowsFromBytes(fileName, bytes) {
+  const lower = String(fileName || '').toLowerCase();
+  if (lower.endsWith('.csv')) {
+    return parseDelimited(decodeText(bytes), ',');
+  }
+  const b0 = bytes[0], b1 = bytes[1], b2 = bytes[2], b3 = bytes[3];
+  // 1) 진짜 .xlsx (ZIP)
+  if (b0 === 0x50 && b1 === 0x4B && b2 === 0x03 && b3 === 0x04) {
+    const wb = XLSX.read(bytes, { type: 'array' });
+    return sheetToRows(wb.Sheets[wb.SheetNames[0]], 3000);
+  }
+  // 2) 구형 바이너리 .xls (OLE2/BIFF)
+  if (b0 === 0xD0 && b1 === 0xCF && b2 === 0x11 && b3 === 0xE0) {
+    const wb = XLSX.read(bytes, { type: 'array' });
+    return sheetToRows(wb.Sheets[wb.SheetNames[0]], 3000);
+  }
+  // 3) 확장자만 .xls이고 내부는 HTML 표 / TSV / CSV인 경우 (EMR 내보내기 흔한 형식)
+  const text = decodeText(bytes);
+  const stripped = text.replace(/^\s+/, '').slice(0, 300).toLowerCase();
+  if (stripped.includes('<table') || stripped.startsWith('<html') || stripped.startsWith('<!doctype') || stripped.startsWith('<meta')) {
+    const rows = parseHtmlTableRows(text);
+    if (rows.length) return rows;
+  }
+  if (text.slice(0, 2000).includes('\t')) {
+    return parseDelimited(text, '\t');
+  }
+  return parseDelimited(text, ',');
+}
+
+function tryReadWorkbook(bytes) {
+  try {
+    return XLSX.read(bytes, { type: 'array' });
+  } catch (e) {
+    return null;
+  }
+}
+
+// 일반약 재고 엑셀: 약품재고 통합 양식(Sheet1·일반약품·향정) 우선, 아니면 머리글 기반 표로 시도
+function parseStockBytes(fileName, bytes) {
+  const wb = tryReadWorkbook(bytes);
+  if (wb && wb.SheetNames && wb.SheetNames.some(n => ['Sheet1', '일반약품', '향정'].includes(String(n).trim()))) {
+    const parsed = parseStockWorkbook(wb);
+    if (parsed.normal.length) return parsed;
+  }
+  const rows = extractRowsFromBytes(fileName, bytes);
+  const items = parsePsychRows(rows).map(it => ({ ...it, psych: false }));
+  return { normal: items, psych: [] };
+}
+
+// 향정 재고 엑셀: '향정' 시트가 있으면 그 시트를, 없으면 첫 시트를 머리글 기반 표로 읽음
+function parsePsychBytes(fileName, bytes) {
+  const wb = tryReadWorkbook(bytes);
+  if (wb && wb.SheetNames && wb.SheetNames.length) {
+    const psyName = wb.SheetNames.find(n => String(n).trim() === '향정');
+    if (psyName) {
+      const items = parsePsychRows(sheetToRows(wb.Sheets[psyName], 3000));
+      if (items.length) return items;
+    }
+    const firstItems = parsePsychRows(sheetToRows(wb.Sheets[wb.SheetNames[0]], 3000));
+    if (firstItems.length) return firstItems;
+  }
+  const rows = extractRowsFromBytes(fileName, bytes);
+  return parsePsychRows(rows);
+}
+
+/* =====================================================================
+ * 저장된 첨부 데이터(localStorage)와 화면 데이터
+ * ===================================================================== */
+
+let serverData = {
+  normal: { synced: false },
+  psych: { synced: false },
+  usage: { synced: false },
+};
+let activeData = BASE_DATA.map(d => ({ ...d }));
+let BASE_MAP = {};
+
+function saveSourceData() {
+  try {
+    localStorage.setItem(K_SOURCE, JSON.stringify(serverData));
+  } catch (e) {
+    showToast('브라우저 저장 공간이 부족해 첨부 데이터를 저장하지 못했어요');
+  }
+}
+
+function loadSourceData() {
+  try {
+    const raw = localStorage.getItem(K_SOURCE);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === 'object') return obj;
+  } catch (e) {}
+  return null;
+}
+
+function nowKstLabels() {
+  try {
+    const parts = {};
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date()).forEach(p => { parts[p.type] = p.value; });
+    const mm = parseInt(parts.month, 10);
+    const dd = parseInt(parts.day, 10);
+    return {
+      kst: `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`,
+      dateLabel: `${mm}/${dd}자`,
+    };
+  } catch (e) {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const mm = d.getMonth() + 1;
+    const dd = d.getDate();
+    return {
+      kst: `${d.getFullYear()}-${pad(mm)}-${pad(dd)} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+      dateLabel: `${mm}/${dd}자`,
+    };
+  }
+}
+
+function normDrugKey(s) {
+  return String(s || '').toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/코틴정/g, '코팅정')
+    .replace(/리그람/g, '리그램');
+}
+
+function matchDrugKey(s) {
+  let t = String(s || '').toLowerCase();
+  while (true) {
+    const nt = t.replace(/\([^()]*\)/g, '');
+    if (nt === t) break;
+    t = nt;
+  }
+  t = t.replace(/\[[^\]]*\]/g, '')
+    .replace(/[()[\]]/g, '')
+    .split('_')[0]
+    .split('/')[0]
+    .replace(/\s+/g, '')
+    .replace(/(?:200|100|60|30|28|14|50|500|1000)(?:t|정|캡슐|캅셀|cap|tab)?$/i, '')
+    .replace(/코틴정/g, '코팅정')
+    .replace(/밀리그람/g, 'mg')
+    .replace(/밀리그램/g, 'mg')
+    .replace(/(\d+(?:\.\d+)?)m(?=$|[^g])/g, '$1mg')
+    .replace(/(mg)+/g, 'mg')
+    .replace(/서방정/g, '__sr__')
+    .replace(/씨알정/g, '__cr__')
+    .replace(/서방캡슐/g, '__srcap__')
+    .replace(/정|캡슐|캅셀/g, '')
+    .replace(/__sr__/g, '서방')
+    .replace(/__cr__/g, '씨알')
+    .replace(/__srcap__/g, '서방캡슐')
+    .replace(/쿠에타핀/g, '쿠에티아핀')
+    .replace(/레바미피트/g, '레바미피드');
+  if (t === '푸록틴20' || t === '푸록틴20mg') t = '푸록틴';
+  return t;
+}
+
+function baseDrugNameKey(s) {
+  return matchDrugKey(s).replace(/\d+(?:\.\d+)?(?:mg|mcg|g|ml)?$/i, '');
+}
+
+function rebuildBaseMap() {
+  const m = {};
+  activeData.forEach(d => { m[d.id] = d; });
+  BASE_MAP = m;
+}
+rebuildBaseMap();
+
+// 약품명에서 결정적인 id를 만들어 새 파일을 올려도 같은 약의 고정·수정 값이 이어지게 함
+function stableDrugId(prefix, name) {
+  const k = normDrugKey(name);
+  let h = 5381;
+  for (let i = 0; i < k.length; i++) h = (((h << 5) + h) + k.charCodeAt(i)) >>> 0;
+  return prefix + h.toString(36);
+}
+
+function applyServerData(payload) {
+  if (!payload || typeof payload !== 'object') return { matchedUsage: 0, usageTotal: 0 };
+  serverData = {
+    normal: payload.normal || { synced: false },
+    psych: payload.psych || { synced: false },
+    usage: payload.usage || { synced: false },
+  };
+
+  const merged = BASE_DATA.map(d => ({ ...d, usageTab: 0 }));
+  const byNorm = {};
+  merged.forEach(d => { byNorm[normDrugKey(d.name)] = d; });
+  const usedIds = new Set(merged.map(d => d.id));
+  let extraIdx = 0;
+  const nextId = (prefix, name) => {
+    let id = stableDrugId(prefix, name);
+    while (usedIds.has(id)) {
+      extraIdx++;
+      id = stableDrugId(prefix, name + '#' + extraIdx);
+    }
+    usedIds.add(id);
+    return id;
+  };
+
+  if (serverData.normal && serverData.normal.synced && Array.isArray(serverData.normal.items)) {
+    serverData.normal.items.forEach(it => {
+      const k = normDrugKey(it.name);
+      if (byNorm[k]) {
+        const t = byNorm[k];
+        t.name = it.name || t.name;
+        t.maker = it.maker || t.maker;
+        t.unit = it.unit || t.unit;
+        if (typeof it.unopened === 'number') t.unopened = it.unopened;
+        if (typeof it.unopNote === 'string') t.unopNote = it.unopNote;
+        if (typeof it.canister === 'number') t.canister = it.canister;
+        if (typeof it.canNote === 'string') t.canNote = it.canNote;
+        t.psych = false;
+      } else {
+        const newObj = {
+          id: nextId('drv_n', it.name),
+          maker: it.maker || '기타',
+          name: it.name,
+          unit: it.unit || 1,
+          unopened: typeof it.unopened === 'number' ? it.unopened : 0,
+          unopNote: it.unopNote || '',
+          canister: typeof it.canister === 'number' ? it.canister : 0,
+          canNote: it.canNote || '',
+          usageTab: 0,
+          psych: false,
+        };
+        merged.push(newObj);
+        byNorm[k] = newObj;
+      }
+    });
+  }
+
+  if (serverData.psych && serverData.psych.synced && Array.isArray(serverData.psych.items)) {
+    serverData.psych.items.forEach(it => {
+      const k = normDrugKey(it.name);
+      if (byNorm[k]) {
+        const t = byNorm[k];
+        t.name = it.name || t.name;
+        t.psych = true;
+        if (typeof it.unopened === 'number') t.unopened = it.unopened;
+        if (typeof it.canister === 'number') t.canister = it.canister;
+        if (typeof it.unopNote === 'string' && it.unopNote) t.unopNote = it.unopNote;
+        if (typeof it.canNote === 'string' && it.canNote) t.canNote = it.canNote;
+        if (it.unit && !t.unit) t.unit = it.unit;
+      } else {
+        const newObj = {
+          id: nextId('drv_p', it.name),
+          maker: it.maker || '기타',
+          name: it.name,
+          unit: it.unit || 1,
+          unopened: typeof it.unopened === 'number' ? it.unopened : 0,
+          unopNote: it.unopNote || '',
+          canister: typeof it.canister === 'number' ? it.canister : 0,
+          canNote: it.canNote || '',
+          usageTab: 0,
+          psych: true,
+        };
+        merged.push(newObj);
+        byNorm[k] = newObj;
+      }
+    });
+  }
+
+  let matchedUsage = 0;
+  let usageTotal = 0;
+  if (serverData.usage && serverData.usage.synced && Array.isArray(serverData.usage.entries)) {
+    usageTotal = serverData.usage.entries.length;
+    const byMatch = {};
+    const byBase = {};
+    merged.forEach(d => {
+      const mk = matchDrugKey(d.name);
+      if (mk && !byMatch[mk]) byMatch[mk] = d;
+      const bk = baseDrugNameKey(d.name);
+      if (bk) {
+        if (!byBase[bk]) byBase[bk] = [];
+        byBase[bk].push(d);
+      }
+    });
+    serverData.usage.entries.forEach(en => {
+      const k = normDrugKey(en.name);
+      const mk = matchDrugKey(en.name);
+      let target = byNorm[k] || byMatch[mk];
+      if (!target) {
+        const bk = baseDrugNameKey(en.name);
+        if (bk && byBase[bk] && byBase[bk].length === 1) {
+          target = byBase[bk][0];
+        }
+      }
+      if (!target) {
+        const shortKey = matchDrugKey(cleanShortName(en.name));
+        if (shortKey && shortKey.length >= 3) {
+          target = merged.find(d => {
+            const dShort = matchDrugKey(cleanShortName(d.name));
+            return dShort && dShort.length >= 3 && (dShort === shortKey || dShort.includes(shortKey) || shortKey.includes(dShort));
+          });
+        }
+      }
+      if (target && typeof en.usageTab === 'number') {
+        target.usageTab = Math.max(0, Math.round(en.usageTab));
+        matchedUsage++;
+      }
+    });
+  }
+
+  activeData = merged;
+  rebuildBaseMap();
+  updateSourceLabels();
+  return { matchedUsage, usageTotal };
+}
+
+function updateSourceLabels() {
+  const n = serverData.normal || {};
+  const p = serverData.psych || {};
+  const u = serverData.usage || {};
+
+  const parts = [];
+  if (n.synced) parts.push(`일반 ${n.dateLabel}(${n.count}종)`);
+  if (p.synced) parts.push(`향정 ${p.dateLabel}(${p.count}종)`);
+  if (u.synced) parts.push(`사용량 ${u.dateLabel}`);
+  const baseEl = document.getElementById('baseLabel');
+  if (baseEl) {
+    baseEl.textContent = parts.length
+      ? `${parts.join(' · ')} · 총 ${activeData.length}종`
+      : '엑셀 파일을 첨부하면 시작돼요';
+  }
+
+  const bn = document.getElementById('btnSyncNormal');
+  const sn = document.getElementById('subSyncNormal');
+  if (bn && sn) {
+    bn.classList.toggle('ok', !!n.synced);
+    sn.textContent = n.synced ? `${n.dateLabel} · ${n.count}종` : '엑셀 파일 첨부';
+  }
+  const bp = document.getElementById('btnUploadPsych');
+  const sp = document.getElementById('subUploadPsych');
+  if (bp && sp) {
+    bp.classList.toggle('ok', !!p.synced);
+    bp.classList.toggle('upload', !p.synced);
+    sp.textContent = p.synced ? `${p.dateLabel} · ${p.count}종` : '엑셀 파일 첨부';
+  }
+  const su = document.getElementById('subUploadUsage');
+  if (su) {
+    const days = getUsageDays();
+    const tgt = getTargetDays();
+    const periodLabel = tgt === 'raw' ? '그대로' : `${days}→${tgt}일`;
+    su.textContent = u.synced ? `${u.dateLabel} · ${periodLabel} · ${u.count}종` : '엑셀 파일 첨부';
+  }
+
+  const stN = document.getElementById('stNormal');
+  if (stN) {
+    const when = n.uploadedKst || n.modifiedKst || '';
+    stN.textContent = n.synced
+      ? `${n.dateLabel}${when ? ` (${when})` : ''}${n.fileName ? ` · ${n.fileName}` : ''} (${n.count}종)`
+      : '아직 첨부 안 됨';
+  }
+  const stP = document.getElementById('stPsych');
+  if (stP) stP.textContent = p.synced ? `${p.dateLabel}${p.fileName ? ` · ${p.fileName}` : (p.modifiedKst ? ` (${p.modifiedKst})` : '')} (${p.count}종)` : '아직 첨부 안 됨';
+  const stU = document.getElementById('stUsage');
+  if (stU) {
+    const tgt = getTargetDays();
+    const modeTxt = tgt === 'raw' ? '그대로 계산' : `${getUsageDays()}일 → ${getTargetLabel()}(${tgt}일) 환산`;
+    stU.textContent = u.synced ? `${u.dateLabel} · ${u.fileName} (${u.count}종 · ${modeTxt})` : '아직 첨부 안 됨';
+  }
+}
+
+let state = {
+  tab: 'all',
+  filter: 'all',
+  sortByMaker: true,
+  search: '',
+  editingId: null,
+};
+
+function getMargin() {
+  const v = parseFloat(localStorage.getItem(K_MARGIN));
+  return (isFinite(v) && v >= 1 && v <= 5) ? v : 1.2;
+}
+
+function getUsageDays() {
+  const v = parseInt(localStorage.getItem(K_USAGE_DAYS), 10);
+  return (isFinite(v) && v >= 1 && v <= 365) ? v : 30;
+}
+
+function getTargetDays() {
+  const raw = localStorage.getItem(K_TARGET_DAYS);
+  if (raw === 'raw') return 'raw';
+  const v = parseInt(raw, 10);
+  return (isFinite(v) && v >= 1 && v <= 365) ? v : 30;
+}
+
+function getTargetLabel() {
+  const t = getTargetDays();
+  if (t === 'raw') return '그대로';
+  if (t === 7) return '1주';
+  if (t === 14) return '2주';
+  if (t === 30) return '1달';
+  return `${t}일`;
+}
+
+function getPeriodFactor() {
+  const t = getTargetDays();
+  if (t === 'raw') return 1;
+  return t / getUsageDays();
+}
+
+function getItem(id) {
+  if (id && id.startsWith('cust_')) {
+    try {
+      const c = JSON.parse(localStorage.getItem(K_CUSTOM(id)) || 'null') || {};
+      const raw = localStorage.getItem(K_ITEM(id));
+      const p = raw ? JSON.parse(raw) : {};
+      return { ...c, ...p, id, _custom: true, _edited: !!raw };
+    } catch (e) {
+      return { id, maker: '기타', name: '', unit: 30, unopened: 0, canister: 0, usageTab: 0, psych: false, _custom: true, _edited: false };
+    }
+  }
+  const base = BASE_MAP[id];
+  if (!base) {
+    return { id, maker: '기타', name: '', unit: 1, unopened: 0, canister: 0, usageTab: 0, psych: false, _edited: false };
+  }
+  const raw = localStorage.getItem(K_ITEM(id));
+  if (!raw) return { ...base, _edited: false };
+  try {
+    const p = JSON.parse(raw);
+    return { ...base, ...p, _edited: true };
+  } catch (e) {
+    return { ...base, _edited: false };
+  }
+}
+
+function calcRow(item) {
+  const margin = getMargin();
+  const usageDays = getUsageDays();
+  const targetDays = getTargetDays();
+  const periodFactor = getPeriodFactor();
+  const unit = Math.max(1, Number(item.unit) || 1);
+  const usageTab = Math.max(0, Number(item.usageTab) || 0);
+  const monthlyUsage = usageTab * periodFactor;
+  const unopened = Math.max(0, Number(item.unopened) || 0);
+  const canister = Math.max(0, Number(item.canister) || 0);
+  const targetTabs = monthlyUsage * margin;
+  const unopNoteTabs = parseNoteTabs(item.unopNote);
+  const unopenedTabs = unopNoteTabs !== null ? unopNoteTabs : (unopened * unit);
+  const noteTabs = parseNoteTabs(item.canNote);
+  const canisterTabs = noteTabs !== null ? noteTabs : (canister * unit);
+  const needTabs = Math.max(0, targetTabs - unopenedTabs - canisterTabs);
+  const targetBottles = usageTab > 0 ? Math.ceil(targetTabs / unit) : 0;
+  const autoOrder = usageTab > 0 ? Math.ceil(needTabs / unit) : 0;
+  const ovRaw = localStorage.getItem(K_OV(item.id));
+  const hasOverride = ovRaw !== null && ovRaw !== '';
+  const orderQty = hasOverride ? Math.max(0, parseInt(ovRaw, 10) || 0) : autoOrder;
+  const done = localStorage.getItem(K_DONE(item.id)) === '1';
+  const locked = isLocked(item.id);
+  return { ...item, margin, usageDays, targetDays, monthlyUsage, targetTabs, unopenedTabs, canisterTabs, needTabs, targetBottles, autoOrder, orderQty, hasOverride, done, locked };
+}
+
+function getAllRows() {
+  const base = activeData.map(d => calcRow(getItem(d.id)));
+  const custom = getCustomItems().map(c => {
+    const merged = { ...c };
+    const raw = localStorage.getItem(K_ITEM(c.id));
+    if (raw) {
+      try { Object.assign(merged, JSON.parse(raw)); } catch (e) {}
+    }
+    return calcRow({ ...merged, _custom: true });
+  });
+  const rows = base.concat(custom);
+  const byId = {};
+  rows.forEach(r => { byId[r.id] = r; });
+
+  const repMap = getReplaceMap();
+  const sourcesByTarget = {};
+  Object.keys(repMap).forEach(oldId => {
+    const newId = repMap[oldId];
+    if (!oldId || !newId || oldId === newId) return;
+    if (!byId[oldId] || !byId[newId]) return;
+    (sourcesByTarget[newId] ||= []).push(byId[oldId]);
+  });
+
+  // 대체 대상(신규 약) 합산 계산
+  Object.keys(sourcesByTarget).forEach(newId => {
+    const target = byId[newId];
+    const sources = sourcesByTarget[newId];
+    const combUsage = target.usageTab + sources.reduce((a, s) => a + s.usageTab, 0);
+    const combUnopTabs = target.unopenedTabs + sources.reduce((a, s) => a + s.unopenedTabs, 0);
+    const combCanTabs = target.canisterTabs + sources.reduce((a, s) => a + s.canisterTabs, 0);
+    const combMonthlyUsage = combUsage * getPeriodFactor();
+    const targetTabs = combMonthlyUsage * target.margin;
+    const needTabs = Math.max(0, targetTabs - combUnopTabs - combCanTabs);
+    const targetBottles = combUsage > 0 ? Math.ceil(targetTabs / target.unit) : 0;
+    const autoOrder = combUsage > 0 ? Math.ceil(needTabs / target.unit) : 0;
+    target.combinedUsage = combUsage;
+    target.combinedStockTabs = Math.round(combUnopTabs + combCanTabs);
+    target.targetTabs = targetTabs;
+    target.needTabs = needTabs;
+    target.targetBottles = targetBottles;
+    target.autoOrder = autoOrder;
+    target.replacesFrom = sources.map(s => cleanShortName(s.name));
+    if (!target.hasOverride) target.orderQty = autoOrder;
+  });
+
+  // 소진 대상(기존 약)은 발주 0통으로
+  Object.keys(repMap).forEach(oldId => {
+    const newId = repMap[oldId];
+    if (!byId[oldId] || !byId[newId] || oldId === newId) return;
+    const src = byId[oldId];
+    src.replacedBy = cleanShortName(byId[newId].name);
+    src.autoOrder = 0;
+    if (!src.hasOverride) src.orderQty = 0;
+  });
+
+  return rows;
+}
+
+function cleanShortName(name) {
+  return String(name || '').replace(/\([^)]*\)/g, ' ').replace(/_.*$/, '').replace(/\s+/g, ' ').trim();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function buildCsvText(rows) {
+  const header = ['제약사', '구분', '약품명', '1통단위', '지난달사용량(정)', '목표통수', '미개봉(통)', '캐니스터(통)', '발주통수', '입력완료'];
+  const lines = [header.join(',')];
+  rows.forEach(r => {
+    const cols = [
+      r.maker,
+      r.psych ? '향정' : '일반',
+      '"' + String(r.name).replace(/"/g, '""') + '"',
+      r.unit,
+      r.usageTab,
+      r.targetBottles,
+      r.unopened,
+      r.canister,
+      r.orderQty,
+      r.done ? 'Y' : 'N',
+    ];
+    lines.push(cols.join(','));
+  });
+  return '\uFEFF' + lines.join('\n');
+}
+
+function updateExportLink(orderRows) {
+  const link = document.getElementById('csvLink');
+  if (updateExportLink._url) URL.revokeObjectURL(updateExportLink._url);
+  const blob = new Blob([buildCsvText(orderRows)], { type: 'text/csv;charset=utf-8' });
+  updateExportLink._url = URL.createObjectURL(blob);
+  link.href = updateExportLink._url;
+}
+
+function copyOrderText(orderRows) {
+  const todo = orderRows.filter(r => r.orderQty > 0);
+  if (!todo.length) {
+    showToast('표시할 발주 품목이 없어요');
+    return;
+  }
+  const lines = [`[유앤미팜 발주 목록 · 총 ${todo.length}품목 / ${todo.reduce((a, b) => a + b.orderQty, 0)}통]`];
+  todo.forEach(r => {
+    const tag = r.psych ? '[향정] ' : '';
+    lines.push(`- ${tag}${cleanShortName(r.name)} : ${r.orderQty}통`);
+  });
+  const txt = lines.join('\n');
+  document.getElementById('orderSummaryText').value = txt;
+  document.getElementById('textBackdrop').classList.add('open');
+}
+
+// 동기식 execCommand 복사 우선, 실패하면 Clipboard API → 수동 선택 안내
+function copyTextWithFallback(text) {
+  if (!text) { showToast('복사할 내용이 없어요'); return; }
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {
+    ok = false;
+  }
+  if (ok) {
+    showToast('발주 문구를 복사했어요');
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('발주 문구를 복사했어요');
+    }).catch(() => {
+      const area = document.getElementById('orderSummaryText');
+      if (area) { area.focus(); area.select(); }
+      showToast('자동 복사가 안 돼요 · 길게 눌러 전체 복사해 주세요');
+    });
+  } else {
+    const area = document.getElementById('orderSummaryText');
+    if (area) { area.focus(); area.select(); }
+    showToast('길게 눌러 전체 복사해 주세요');
+  }
+}
+
+function renderHero(allRows) {
+  const orderRows = allRows.filter(r => r.orderQty > 0);
+  const doneCount = orderRows.filter(r => r.done).length;
+  const remainCount = orderRows.length - doneCount;
+  const totalBottles = orderRows.reduce((s, r) => s + r.orderQty, 0);
+  const psychCount = orderRows.filter(r => r.psych).length;
+  const pct = orderRows.length ? Math.round((doneCount / orderRows.length) * 100) : 0;
+
+  const usageSynced = Boolean(serverData.usage && serverData.usage.synced);
+  if (!usageSynced && orderRows.length === 0) {
+    document.getElementById('heroRemainItems').textContent = '대기';
+    document.getElementById('heroTotalBottles').textContent = '0';
+    document.getElementById('heroPsychCount').textContent = '0';
+    document.getElementById('heroProgressText').textContent = activeData.length ? '이지스 사용량 파일 첨부 대기' : '재고·사용량 파일 첨부 대기';
+    document.getElementById('heroProgressFill').style.width = '0%';
+  } else {
+    document.getElementById('heroRemainItems').textContent = remainCount;
+    document.getElementById('heroTotalBottles').textContent = totalBottles;
+    document.getElementById('heroPsychCount').textContent = psychCount;
+    document.getElementById('heroProgressText').textContent = `${doneCount} / ${orderRows.length} 완료`;
+    document.getElementById('heroProgressFill').style.width = pct + '%';
+  }
+  const curMargin = getMargin();
+  const curPct = Math.round((curMargin - 1) * 100);
+  const curDays = getUsageDays();
+  const curTarget = getTargetDays();
+  const formulaEl = document.getElementById('heroFormulaText');
+  if (formulaEl) {
+    if (curTarget === 'raw') {
+      formulaEl.innerHTML = `공식: 올림(((사용량 그대로 × <span id="heroMargin">${curMargin}</span>) − (미개봉 × 단위) − 캐니스터 낱개) ÷ 단위)`;
+    } else {
+      formulaEl.innerHTML = `공식: 올림(((사용량 × <span id="heroTargetDays">${curTarget}</span>/<span id="heroDays">${curDays}</span>일 × <span id="heroMargin">${curMargin}</span>) − (미개봉 × 단위) − 캐니스터 낱개) ÷ 단위)`;
+    }
+  }
+  const usageRowEl = document.getElementById('usageDaysQuickRow');
+  if (usageRowEl) usageRowEl.style.opacity = curTarget === 'raw' ? '0.5' : '1';
+  const daysPresetMatch = [7, 10, 14, 30].includes(curDays);
+  document.querySelectorAll('#usageDaysQuickRow [data-usage-days]').forEach(btn => {
+    const isAct = parseInt(btn.dataset.usageDays, 10) === curDays;
+    btn.classList.toggle('ghost', !isAct);
+  });
+  const daysCustomToggle = document.getElementById('usageDaysCustomToggle');
+  if (daysCustomToggle) {
+    daysCustomToggle.classList.toggle('ghost', daysPresetMatch);
+    daysCustomToggle.textContent = daysPresetMatch ? '직접입력' : `${curDays}일`;
+  }
+  const targetPresetMatch = curTarget === 'raw' || [7, 14, 30].includes(curTarget);
+  document.querySelectorAll('#targetDaysQuickRow [data-target-days]').forEach(btn => {
+    const val = btn.dataset.targetDays;
+    const isAct = (val === 'raw' && curTarget === 'raw') || (val !== 'raw' && parseInt(val, 10) === curTarget);
+    btn.classList.toggle('ghost', !isAct);
+  });
+  const targetCustomToggle = document.getElementById('targetDaysCustomToggle');
+  if (targetCustomToggle) {
+    targetCustomToggle.classList.toggle('ghost', targetPresetMatch);
+    targetCustomToggle.textContent = targetPresetMatch ? '직접입력' : `${curTarget}일`;
+  }
+  const heroMarginEl = document.getElementById('heroMargin');
+  if (heroMarginEl) heroMarginEl.textContent = `${curMargin} (여유 ${curPct}%)`;
+  const presetMatch = [0, 10, 20, 30, 50].includes(curPct);
+  document.querySelectorAll('#marginQuickRow [data-margin-pct]').forEach(btn => {
+    const isAct = parseInt(btn.dataset.marginPct, 10) === curPct;
+    btn.classList.toggle('ghost', !isAct);
+  });
+  const customToggle = document.getElementById('marginCustomToggle');
+  if (customToggle) {
+    customToggle.classList.toggle('ghost', presetMatch);
+    customToggle.textContent = presetMatch ? '직접입력' : `${curPct}%`;
+  }
+  updateExportLink(orderRows);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function formatTotalDisplay(item, mode) {
+  const unit = Math.max(1, Number(item.unit) || 1);
+  const unopNt = parseNoteTabs(item.unopNote);
+  const unopTabs = unopNt !== null ? unopNt : (Math.max(0, Number(item.unopened) || 0) * unit);
+  const nt = parseNoteTabs(item.canNote);
+  const canTabs = nt !== null ? nt : (Math.max(0, Number(item.canister) || 0) * unit);
+  const totalTabs = unopTabs + canTabs;
+  if (mode === 'tab') {
+    return `${Math.round(totalTabs)}정`;
+  }
+  const totalBottles = Math.round((totalTabs / unit) * 100) / 100;
+  return `${totalBottles}통`;
+}
+
+function invRowHtml(r) {
+  const badges = [];
+  if (r.psych) badges.push('<span class="badge psych">향정</span>');
+  if (r.replacesFrom && r.replacesFrom.length) badges.push('<span class="badge replace">대체합산</span>');
+  if (r.replacedBy) badges.push('<span class="badge retire">소진중</span>');
+  if (r.locked) badges.push('<span class="badge locked">고정</span>');
+  if (r._edited) badges.push('<span class="badge edited">수정됨</span>');
+  const showLockBtn = r.hasOverride || r._edited || r.locked;
+  const lockBtnHtml = showLockBtn
+    ? `<button class="lock-btn ${r.locked ? 'locked' : ''}" type="button" data-action="toggle-lock" aria-pressed="${r.locked ? 'true' : 'false'}" aria-label="${r.locked ? '고정 해제' : '발주량 고정'}">${lockIconSvg(r.locked)}<span>${r.locked ? '고정됨' : '고정'}</span></button>`
+    : '';
+  const unopMode = getEffectiveDisp(r, 'unopened');
+  const canMode = getEffectiveDisp(r, 'canister');
+  const isTabMode = unopMode === 'tab' && canMode === 'tab';
+  const totalTxt = formatTotalDisplay(r, isTabMode ? 'tab' : 'bottle');
+  const unopTxt = formatQtyDisplay(r, 'unopened');
+  const canTxt = formatQtyDisplay(r, 'canister');
+  const toggleLabel = isTabMode ? '정 → 통' : '통 → 정';
+  const hasUsage = Boolean(serverData.usage && serverData.usage.synced) || r._edited;
+  const repNote = r.replacedBy
+    ? ` · → ${escapeHtml(r.replacedBy)} 대체`
+    : (r.replacesFrom && r.replacesFrom.length ? ` · 합산사용 ${r.combinedUsage}정` : '');
+  const usageSub = hasUsage ? ` · 사용 ${r.usageTab}정 · 발주 ${r.orderQty}통${repNote}` : ` · 사용량 미입력${repNote}`;
+  return `
+    <div class="inv-row" data-id="${r.id}">
+      <div class="inv-head">
+        <div class="inv-title-wrap">
+          <div class="med-name-line">
+            <span class="med-name">${escapeHtml(cleanShortName(r.name))}</span>
+            ${badges.join('')}
+          </div>
+          <div class="inv-sub">${escapeHtml(r.maker)} · 1통 ${r.unit}정${usageSub}</div>
+        </div>
+        <div class="inv-actions">
+          ${lockBtnHtml}
+          <button class="unit-toggle ${isTabMode ? 'tab-mode' : ''}" type="button" data-action="toggle-unit">${toggleLabel}</button>
+          <button class="edit-mini" type="button" data-action="edit" aria-label="재고 수정">
+            <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
+          </button>
+        </div>
+      </div>
+      <div class="inv-grid">
+        <div class="inv-cell total">
+          <span class="inv-cell-lbl">전체 재고</span>
+          <span class="inv-cell-val">${totalTxt}</span>
+        </div>
+        <div class="inv-cell">
+          <span class="inv-cell-lbl">미개봉 재고</span>
+          <span class="inv-cell-val">${unopTxt}</span>
+        </div>
+        <div class="inv-cell">
+          <span class="inv-cell-lbl">캐니스터 재고</span>
+          <span class="inv-cell-val">${canTxt}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function rowHtml(r) {
+  const checkIcon = r.done ? '<svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-check"></use></svg>' : '';
+  const badges = [];
+  if (r.psych) badges.push('<span class="badge psych">향정</span>');
+  if (r.replacesFrom && r.replacesFrom.length) badges.push('<span class="badge replace">대체합산</span>');
+  if (r.replacedBy) badges.push('<span class="badge retire">소진중</span>');
+  if (r.locked) badges.push('<span class="badge locked">고정</span>');
+  if (r.hasOverride || r._edited) badges.push('<span class="badge edited">수정됨</span>');
+  const showLockBtn = r.hasOverride || r._edited || r.locked;
+  const lockBtnHtml = showLockBtn
+    ? `<button class="lock-btn ${r.locked ? 'locked' : ''}" type="button" data-action="toggle-lock" aria-pressed="${r.locked ? 'true' : 'false'}" aria-label="${r.locked ? '고정 해제' : '발주량 고정'}">${lockIconSvg(r.locked)}<span>${r.locked ? '고정됨' : '고정'}</span></button>`
+    : '';
+  const unopMode = getEffectiveDisp(r, 'unopened');
+  const canMode = getEffectiveDisp(r, 'canister');
+  const isTabMode = unopMode === 'tab' && canMode === 'tab';
+  const toggleLabel = isTabMode ? '정 → 통' : '통 → 정';
+  const unopTxt = formatQtyDisplay(r, 'unopened');
+  const canTxt = formatQtyDisplay(r, 'canister');
+  const usageSynced = Boolean(serverData.usage && serverData.usage.synced);
+  let meta;
+  if (r.replacedBy) {
+    meta = `${escapeHtml(r.maker)} · 1통 ${r.unit}정 · 잔량(미개봉 ${unopTxt} · 캐니스터 ${canTxt}) · → ${escapeHtml(r.replacedBy)} 대체 소진 중`;
+  } else if (r.replacesFrom && r.replacesFrom.length) {
+    meta = `${escapeHtml(r.maker)} · 1통 ${r.unit}정 · 합산사용 ${r.combinedUsage}정 · 합산목표 ${Math.round(r.targetTabs)}정 − 합산잔량 ${r.combinedStockTabs}정 (${escapeHtml(r.replacesFrom.join(', '))} 포함)`;
+  } else if (!usageSynced && !r._edited) {
+    meta = `${escapeHtml(r.maker)} · 1통 ${r.unit}정 · 미개봉 ${unopTxt} · 캐니스터 ${canTxt} · 사용량 미입력`;
+  } else {
+    const daysTag = r.targetDays === 'raw'
+      ? '(그대로)'
+      : (r.targetDays !== r.usageDays ? `(${r.usageDays}일→${r.targetDays}일)` : '');
+    meta = `${escapeHtml(r.maker)} · 1통 ${r.unit}정 · 목표 ${r.targetBottles}통${daysTag} − 미개봉 ${unopTxt} − 캐니스터 ${canTxt}`;
+  }
+  return `
+    <div class="med-row ${r.done ? 'done' : ''}" data-id="${r.id}">
+      <div class="check-hit" data-action="toggle">
+        <button class="check-btn ${r.done ? 'checked' : ''}" type="button" aria-label="입력 완료 체크">${checkIcon}</button>
+        <div class="med-main">
+          <div class="med-name-line">
+            <span class="med-name">${escapeHtml(cleanShortName(r.name))}</span>
+            ${badges.join('')}
+          </div>
+          <div class="med-meta">${meta}</div>
+        </div>
+      </div>
+      <div class="qty-control">
+        ${lockBtnHtml}
+        <button class="unit-toggle ${isTabMode ? 'tab-mode' : ''}" type="button" data-action="toggle-unit" style="min-height:32px;padding:0 8px;font-size:11px;">${toggleLabel}</button>
+        <button class="qty-step" type="button" data-action="dec" aria-label="1통 줄이기">
+          <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-minus"></use></svg>
+        </button>
+        <div class="qty-val">${r.orderQty}<span>통</span></div>
+        <button class="qty-step" type="button" data-action="inc" aria-label="1통 늘리기">
+          <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+        </button>
+        <button class="edit-mini" type="button" data-action="edit" aria-label="재고 수정">
+          <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function onboardingHtml() {
+  return `<div class="onboard">
+    <div class="onboard-badge">💊</div>
+    <h2 class="onboard-title">아직 불러온 재고가 없어요</h2>
+    <p class="onboard-desc">재고 엑셀과 사용량 엑셀을 첨부하면 바로 발주량이 계산됩니다.<br>첨부한 파일은 이 기기 브라우저 안에서만 읽고 저장되며, 외부로 전송되지 않아요.</p>
+    <div class="onboard-steps">
+      <div class="onboard-step"><span class="onboard-num">1</span><span><strong>일반약 재고</strong> 엑셀 첨부</span></div>
+      <div class="onboard-step"><span class="onboard-num">2</span><span><strong>향정 재고</strong> 엑셀 첨부</span></div>
+      <div class="onboard-step"><span class="onboard-num">3</span><span><strong>이지스 사용량</strong> 엑셀 첨부</span></div>
+    </div>
+    <div class="onboard-actions">
+      <button class="btn primary" type="button" data-onboard="normal">일반약 재고 첨부하기</button>
+      <button class="btn" type="button" data-onboard="manage">설정 탭으로 가기</button>
+    </div>
+  </div>`;
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  render();
+}
+
+function render() {
+  const allRows = getAllRows();
+  renderHero(allRows);
+
+  const controlsBar = document.getElementById('controlsBar');
+  const listEl = document.getElementById('listContainer');
+  const manageView = document.getElementById('manageView');
+
+  if (state.tab === 'manage') {
+    controlsBar.classList.add('hidden');
+    listEl.classList.add('hidden');
+    manageView.classList.remove('hidden');
+    document.getElementById('marginPctInput').value = Math.round((getMargin() - 1) * 100);
+    document.getElementById('globalUnopDisp').value = getGlobalDisp('unopened');
+    document.getElementById('globalCanDisp').value = getGlobalDisp('canister');
+    renderReplacePanel(allRows);
+    return;
+  }
+
+  controlsBar.classList.remove('hidden');
+  listEl.classList.remove('hidden');
+  manageView.classList.add('hidden');
+
+  // 아직 첨부한 재고가 없으면 친절한 빈 상태 안내
+  const hasAnyDrug = activeData.length > 0 || getCustomItems().length > 0;
+  if (!hasAnyDrug) {
+    document.getElementById('clearSearch').classList.remove('show');
+    const todoChip = document.getElementById('todoFilterChip');
+    if (todoChip) todoChip.classList.add('hidden');
+    const sortEl = document.getElementById('sortToggle');
+    if (sortEl) sortEl.classList.add('hidden');
+    listEl.className = 'list-grid';
+    listEl.innerHTML = onboardingHtml();
+    return;
+  }
+
+  const todoChip = document.getElementById('todoFilterChip');
+  if (todoChip) {
+    todoChip.classList.toggle('hidden', state.tab === 'all' || state.tab === 'unorder');
+  }
+  if ((state.tab === 'all' || state.tab === 'unorder') && state.filter === 'todo') {
+    state.filter = 'all';
+    document.querySelectorAll('.chip[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  }
+
+  let rows = (state.tab === 'order' || state.tab === 'alpha')
+    ? allRows.filter(r => r.orderQty > 0)
+    : (state.tab === 'unorder' ? allRows.filter(r => r.orderQty <= 0) : allRows);
+
+  if (state.filter === 'todo') rows = rows.filter(r => !r.done);
+  if (state.filter === 'psych') rows = rows.filter(r => r.psych);
+  if (state.filter === 'normal') rows = rows.filter(r => !r.psych);
+
+  const q = state.search.trim().toLowerCase();
+  if (q) {
+    rows = rows.filter(r => r.name.toLowerCase().includes(q) || r.maker.toLowerCase().includes(q));
+  }
+
+  document.getElementById('clearSearch').classList.toggle('show', !!q);
+
+  if (!rows.length) {
+    const usageSynced = Boolean(serverData.usage && serverData.usage.synced);
+    listEl.className = 'list-grid';
+    const emptyMsg = (!usageSynced && (state.tab === 'order' || state.tab === 'alpha'))
+      ? '③ 이지스 사용량 엑셀을 첨부하면 발주량이 계산돼요.'
+      : (state.tab === 'unorder' ? '조건에 맞는 미발주 품목이 없어요.'
+        : ((state.tab === 'order' || state.tab === 'alpha') ? '조건에 맞는 발주 품목이 없어요.' : '검색 결과가 없어요.'));
+    listEl.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+    return;
+  }
+
+  // Sort: alphabetical by cleaned short name
+  const sortFn = (a, b) => cleanShortName(a.name).localeCompare(cleanShortName(b.name), 'ko');
+
+  const sortToggleEl = document.getElementById('sortToggle');
+  sortToggleEl.classList.toggle('hidden', state.tab === 'alpha' || state.tab === 'all');
+  const bulkB = document.getElementById('bulkBottleBtn');
+  const bulkT = document.getElementById('bulkTabBtn');
+  if (bulkB && bulkT) {
+    bulkB.classList.remove('hidden');
+    bulkT.classList.remove('hidden');
+    const gU = getGlobalDisp('unopened');
+    const gC = getGlobalDisp('canister');
+    bulkB.classList.toggle('active', gU === 'bottle' && gC === 'bottle');
+    bulkT.classList.toggle('active', gU === 'tab' && gC === 'tab');
+  }
+  const useMakerGroup = state.tab === 'order' && state.sortByMaker;
+
+  if (useMakerGroup) {
+    const groups = {};
+    rows.forEach(r => {
+      const g = r.maker || '기타';
+      (groups[g] ||= []).push(r);
+    });
+    const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'ko'));
+    listEl.className = keys.length > 1 ? 'list-grid two-col' : 'list-grid';
+    listEl.innerHTML = keys.map(k => {
+      const items = groups[k].sort(sortFn);
+      const sumB = items.reduce((s, r) => s + r.orderQty, 0);
+      return `<section class="group-card">
+        <div class="group-head">
+          <div class="group-title">${escapeHtml(k)}</div>
+          <div class="group-count">${items.length}품목 · ${sumB}통</div>
+        </div>
+        ${items.map(rowHtml).join('')}
+      </section>`;
+    }).join('');
+  } else {
+    rows.sort(sortFn);
+    const totalB = rows.reduce((s, r) => s + r.orderQty, 0);
+    const isInvTab = state.tab === 'all';
+    listEl.className = 'list-grid';
+    listEl.innerHTML = `<section class="group-card">
+      <div class="group-head">
+        <div class="group-title">${isInvTab ? '전체 재고 · 가나다순' : '발주 목록 · 가나다순'}</div>
+        <div class="group-count">${isInvTab ? `${rows.length}품목` : `${rows.length}품목 · ${totalB}통`}</div>
+      </div>
+      ${rows.map(isInvTab ? invRowHtml : rowHtml).join('')}
+    </section>`;
+  }
+}
+
+// Events
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    switchTab(btn.dataset.tab);
+  });
+});
+
+document.querySelectorAll('.chip[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.filter = btn.dataset.filter;
+    document.querySelectorAll('.chip[data-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    render();
+  });
+});
+
+document.getElementById('sortToggle').addEventListener('click', e => {
+  state.sortByMaker = !state.sortByMaker;
+  e.currentTarget.classList.toggle('active', state.sortByMaker);
+  e.currentTarget.textContent = state.sortByMaker ? '제약사별 묶기' : '가나다순 보기';
+  render();
+});
+document.getElementById('sortToggle').classList.add('active');
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  state.search = e.target.value;
+  render();
+});
+document.getElementById('clearSearch').addEventListener('click', () => {
+  state.search = '';
+  document.getElementById('searchInput').value = '';
+  render();
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => copyOrderText(getAllRows()));
+document.getElementById('copyHeroBtn').addEventListener('click', () => copyOrderText(getAllRows()));
+document.getElementById('exportCsvBtn2').addEventListener('click', () => {
+  document.getElementById('csvLink').click();
+});
+document.getElementById('copyTextBtn').addEventListener('click', () => {
+  copyTextWithFallback(document.getElementById('orderSummaryText').value);
+});
+
+document.getElementById('listContainer').addEventListener('click', e => {
+  const ob = e.target.closest('[data-onboard]');
+  if (ob) {
+    const act = ob.dataset.onboard;
+    if (act === 'normal') {
+      document.getElementById('normalFileInput').click();
+    } else if (act === 'manage') {
+      switchTab('manage');
+    } else if (act === 'psych') {
+      document.getElementById('psychFileInput').click();
+    } else if (act === 'usage') {
+      document.getElementById('usageFileInput').click();
+    }
+    return;
+  }
+  const rowEl = e.target.closest('.med-row, .inv-row');
+  if (!rowEl) return;
+  const id = rowEl.dataset.id;
+  const actionEl = e.target.closest('[data-action]');
+  if (!actionEl) return;
+  const action = actionEl.dataset.action;
+
+  if (action === 'toggle') {
+    const next = localStorage.getItem(K_DONE(id)) === '1' ? '0' : '1';
+    localStorage.setItem(K_DONE(id), next);
+    render();
+  } else if (action === 'toggle-unit') {
+    const cur = getItem(id);
+    const curU = getEffectiveDisp(cur, 'unopened');
+    const curC = getEffectiveDisp(cur, 'canister');
+    const nextMode = (curU === 'tab' && curC === 'tab') ? 'bottle' : 'tab';
+    const raw = localStorage.getItem(K_ITEM(id));
+    let obj = {};
+    try { obj = raw ? JSON.parse(raw) : {}; } catch (e) { obj = {}; }
+    obj.unit = cur.unit;
+    obj.usageTab = cur.usageTab;
+    obj.unopened = cur.unopened;
+    obj.canister = cur.canister;
+    if (cur.canNote) obj.canNote = cur.canNote;
+    if (cur.unopNote) obj.unopNote = cur.unopNote;
+    obj.unopenedDisp = nextMode;
+    obj.canisterDisp = nextMode;
+    localStorage.setItem(K_ITEM(id), JSON.stringify(obj));
+    showToast(`${cleanShortName(cur.name)}: ${nextMode === 'tab' ? '낱개(정)' : '통'} 단위로 전환`);
+    render();
+  } else if (action === 'toggle-lock') {
+    const cur = getItem(id);
+    if (isLocked(id)) {
+      localStorage.removeItem(K_LOCK(id));
+      showToast(`${cleanShortName(cur.name)}: 고정 해제 · 다음 새 파일에서 재계산돼요`);
+    } else {
+      localStorage.setItem(K_LOCK(id), '1');
+      showToast(`${cleanShortName(cur.name)}: 고정됨 · 새 파일을 올려도 값 유지`);
+    }
+    render();
+  } else if (action === 'inc' || action === 'dec') {
+    const r = calcRow(getItem(id));
+    const next = Math.max(0, r.orderQty + (action === 'inc' ? 1 : -1));
+    if (next === r.autoOrder) {
+      localStorage.removeItem(K_OV(id));
+    } else {
+      localStorage.setItem(K_OV(id), String(next));
+    }
+    if (r.orderQty === 0 && next > 0) {
+      showToast(`발주 탭으로 옮겼어요 · ${cleanShortName(r.name)} ${next}통${isLocked(id) ? '' : ' (고정 켜면 유지)'}`);
+    } else if (r.orderQty > 0 && next === 0) {
+      showToast(`미발주 탭으로 옮겼어요 · ${cleanShortName(r.name)}`);
+    } else if (next !== r.autoOrder && !isLocked(id)) {
+      showToast(`${cleanShortName(r.name)} ${next}통 · 고정 버튼으로 값 유지 가능`);
+    }
+    render();
+  } else if (action === 'edit') {
+    openEdit(id);
+  }
+});
+
+document.querySelectorAll('[data-unit-all]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.unitAll === 'tab' ? 'tab' : 'bottle';
+    localStorage.setItem(K_DISP_UNOP, mode);
+    localStorage.setItem(K_DISP_CAN, mode);
+    // Clear per-item unit overrides so bulk button truly applies to all
+    activeData.forEach(d => {
+      const raw = localStorage.getItem(K_ITEM(d.id));
+      if (!raw) return;
+      try {
+        const obj = JSON.parse(raw);
+        if (obj.unopenedDisp || obj.canisterDisp) {
+          delete obj.unopenedDisp;
+          delete obj.canisterDisp;
+          localStorage.setItem(K_ITEM(d.id), JSON.stringify(obj));
+        }
+      } catch (e) {}
+    });
+    showToast(`전체 약품을 ${mode === 'tab' ? '낱개(정)' : '통'} 단위로 일괄 변경했어요!`);
+    render();
+  });
+});
+
+// Edit modal
+let editModeState = { unopMode: 'bottle', canMode: 'bottle' };
+
+function syncEditInputLabels() {
+  document.getElementById('lblEdUnopened').textContent = editModeState.unopMode === 'tab' ? '미개봉 잔량 (정)' : '미개봉 잔량 (통)';
+  document.getElementById('lblEdCanister').textContent = editModeState.canMode === 'tab' ? '캐니스터 잔량 (정)' : '캐니스터 잔량 (통)';
+}
+
+function getEditBottles() {
+  const unit = Math.max(1, parseFloat(document.getElementById('edUnit').value) || 1);
+  const pu = parseQtyInput(document.getElementById('edUnopened').value, editModeState.unopMode, unit);
+  const pc = parseQtyInput(document.getElementById('edCanister').value, editModeState.canMode, unit);
+  const unopB = pu.isPiece ? Math.round((pu.num / unit) * 100) / 100 : pu.num;
+  const canB  = pc.isPiece ? Math.round((pc.num / unit) * 100) / 100 : pc.num;
+  return { unit, unopB, canB, pu, pc };
+}
+
+function updateEditPreview() {
+  const { unit, unopB, canB, pu, pc } = getEditBottles();
+  const usage = Math.max(0, parseFloat(document.getElementById('edUsage').value) || 0);
+  const m = getMargin();
+  const days = getUsageDays();
+  const tgt = getTargetDays();
+  const factor = getPeriodFactor();
+  const converted = Math.round(usage * factor * 100) / 100;
+  const targetTabs = Math.round(converted * m * 100) / 100;
+  const unopTabs = pu.isPiece ? pu.num : Math.round(unopB * unit * 100) / 100;
+  const canTabs = pc.isPiece ? pc.num : Math.round(canB * unit * 100) / 100;
+  const needTabs = Math.max(0, Math.round((targetTabs - unopTabs - canTabs) * 100) / 100);
+  const order = usage > 0 ? Math.ceil(needTabs / unit) : 0;
+  const periodTxt = (tgt === 'raw' || tgt === days) ? `${usage}` : `${usage} × (${tgt}/${days}일) = ${converted}`;
+  document.getElementById('editCalcPreview').innerHTML =
+    `목표 낱개 = ${periodTxt} × ${m} = <strong>${targetTabs}정</strong><br>` +
+    `부족 낱개 = ${targetTabs} − ${unopTabs}(미개봉) − ${canTabs}(캐니스터) = <strong>${needTabs}정</strong><br>` +
+    `발주 필요 = 올림(${needTabs} ÷ ${unit}) = <strong>${order}통</strong>`;
+}
+
+function openEdit(id) {
+  state.editingId = id;
+  const r = getItem(id);
+  const unopOv = r.unopenedDisp === 'tab' || r.unopenedDisp === 'bottle' ? r.unopenedDisp : '';
+  const canOv  = r.canisterDisp === 'tab' || r.canisterDisp === 'bottle' ? r.canisterDisp : '';
+  editModeState.unopMode = unopOv || getGlobalDisp('unopened');
+  editModeState.canMode  = canOv || getGlobalDisp('canister');
+
+  document.getElementById('editTitle').textContent = cleanShortName(r.name);
+  document.getElementById('editSub').textContent = `${r.maker} · ${r.psych ? '향정' : '일반'} · 원본: ${r.name}`;
+  document.getElementById('edUnit').value = r.unit;
+  document.getElementById('edUsage').value = r.usageTab;
+  document.getElementById('edUnopDisp').value = unopOv;
+  document.getElementById('edCanDisp').value = canOv;
+  document.getElementById('edUnopened').value = editModeState.unopMode === 'tab'
+    ? (parseNoteTabs(r.unopNote) !== null ? parseNoteTabs(r.unopNote) : Math.round(r.unopened * r.unit))
+    : r.unopened;
+  document.getElementById('edCanister').value = editModeState.canMode === 'tab'
+    ? (parseNoteTabs(r.canNote) !== null ? parseNoteTabs(r.canNote) : Math.round(r.canister * r.unit))
+    : r.canister;
+  syncEditInputLabels();
+  updateEditPreview();
+  document.getElementById('editBackdrop').classList.add('open');
+}
+
+document.getElementById('edUnopDisp').addEventListener('change', e => {
+  const { unit, unopB } = getEditBottles();
+  const nextMode = e.target.value || getGlobalDisp('unopened');
+  editModeState.unopMode = nextMode;
+  document.getElementById('edUnopened').value = nextMode === 'tab' ? Math.round(unopB * unit) : unopB;
+  syncEditInputLabels();
+  updateEditPreview();
+});
+document.getElementById('edCanDisp').addEventListener('change', e => {
+  const { unit, canB } = getEditBottles();
+  const nextMode = e.target.value || getGlobalDisp('canister');
+  editModeState.canMode = nextMode;
+  document.getElementById('edCanister').value = nextMode === 'tab' ? Math.round(canB * unit) : canB;
+  syncEditInputLabels();
+  updateEditPreview();
+});
+
+['edUnit', 'edUsage', 'edUnopened', 'edCanister'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateEditPreview);
+});
+function bindBackdropClose(el) {
+  if (!el) return;
+  let downOnBackdrop = false;
+  const markDown = e => { downOnBackdrop = (e.target === el); };
+  el.addEventListener('mousedown', markDown);
+  el.addEventListener('touchstart', markDown, { passive: true });
+  el.addEventListener('click', e => {
+    if (downOnBackdrop && e.target === el) el.classList.remove('open');
+    downOnBackdrop = false;
+  });
+}
+
+document.getElementById('closeTextBtn').addEventListener('click', () => {
+  document.getElementById('textBackdrop').classList.remove('open');
+});
+bindBackdropClose(document.getElementById('textBackdrop'));
+
+document.getElementById('closeEditBtn').addEventListener('click', () => {
+  document.getElementById('editBackdrop').classList.remove('open');
+});
+bindBackdropClose(document.getElementById('editBackdrop'));
+document.getElementById('saveEditBtn').addEventListener('click', () => {
+  const id = state.editingId;
+  if (!id) return;
+  const { unit, unopB, canB, pu, pc } = getEditBottles();
+  const payload = {
+    unit: Math.max(1, Math.round(unit)),
+    usageTab: Math.max(0, parseInt(document.getElementById('edUsage').value, 10) || 0),
+    unopened: Math.max(0, unopB),
+    unopNote: pu.isPiece ? (pu.note || `${Math.round(pu.num)}T`) : '',
+    canister: Math.max(0, canB),
+    canNote: pc.isPiece ? (pc.note || `${Math.round(pc.num)}T`) : '',
+    unopenedDisp: pu.isPiece ? 'tab' : (document.getElementById('edUnopDisp').value || ''),
+    canisterDisp: pc.isPiece ? 'tab' : (document.getElementById('edCanDisp').value || ''),
+  };
+  localStorage.setItem(K_ITEM(id), JSON.stringify(payload));
+  localStorage.removeItem(K_OV(id));
+  document.getElementById('editBackdrop').classList.remove('open');
+  showToast('저장하고 다시 계산했어요');
+  render();
+});
+
+document.getElementById('saveDispBtn').addEventListener('click', () => {
+  const u = document.getElementById('globalUnopDisp').value === 'tab' ? 'tab' : 'bottle';
+  const c = document.getElementById('globalCanDisp').value === 'tab' ? 'tab' : 'bottle';
+  localStorage.setItem(K_DISP_UNOP, u);
+  localStorage.setItem(K_DISP_CAN, c);
+  showToast(`일괄 적용: 미개봉 ${u === 'tab' ? '정' : '통'} · 캐니스터 ${c === 'tab' ? '정' : '통'}`);
+  render();
+});
+document.getElementById('resetOneBtn').addEventListener('click', () => {
+  const id = state.editingId;
+  if (!id) return;
+  localStorage.removeItem(K_ITEM(id));
+  localStorage.removeItem(K_OV(id));
+  localStorage.removeItem(K_LOCK(id));
+  document.getElementById('editBackdrop').classList.remove('open');
+  showToast('이 약품을 첨부 파일 기본값으로 되돌렸어요');
+  render();
+});
+
+// Quick setting buttons
+document.querySelectorAll('#usageDaysQuickRow [data-usage-days]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const days = parseInt(btn.dataset.usageDays, 10);
+    localStorage.setItem(K_USAGE_DAYS, String(days));
+    const box = document.getElementById('usageDaysCustomBox');
+    if (box) box.classList.add('hidden');
+    const tgt = getTargetDays();
+    showToast(tgt === 'raw' ? `파일 기간 ${days}일로 저장 (현재는 그대로 계산 중)` : `파일 기간 ${days}일 → ${getTargetLabel()}(${tgt}일) 환산 재계산!`);
+    render();
+  });
+});
+
+document.getElementById('usageDaysCustomToggle').addEventListener('click', () => {
+  const box = document.getElementById('usageDaysCustomBox');
+  const inp = document.getElementById('usageDaysCustomInput');
+  const willShow = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !willShow);
+  if (willShow) {
+    inp.value = getUsageDays();
+    inp.focus();
+  }
+});
+
+document.getElementById('usageDaysCustomApply').addEventListener('click', () => {
+  const days = parseInt(document.getElementById('usageDaysCustomInput').value, 10);
+  if (!isFinite(days) || days < 1 || days > 365) {
+    showToast('1 ~ 365 사이 일수를 입력해 주세요');
+    return;
+  }
+  localStorage.setItem(K_USAGE_DAYS, String(days));
+  document.getElementById('usageDaysCustomBox').classList.add('hidden');
+  const tgt = getTargetDays();
+  showToast(tgt === 'raw' ? `파일 기간 ${days}일로 저장 (현재는 그대로 계산 중)` : `파일 기간 ${days}일 → ${getTargetLabel()}(${tgt}일) 환산 재계산!`);
+  render();
+});
+
+document.querySelectorAll('#targetDaysQuickRow [data-target-days]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const val = btn.dataset.targetDays;
+    localStorage.setItem(K_TARGET_DAYS, val);
+    const box = document.getElementById('targetDaysCustomBox');
+    if (box) box.classList.add('hidden');
+    showToast(val === 'raw' ? '환산 없이 파일 사용량 그대로 계산!' : `${getTargetLabel()}(${val}일) 기준으로 환산 재계산!`);
+    render();
+  });
+});
+
+document.getElementById('targetDaysCustomToggle').addEventListener('click', () => {
+  const box = document.getElementById('targetDaysCustomBox');
+  const inp = document.getElementById('targetDaysCustomInput');
+  const willShow = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !willShow);
+  if (willShow) {
+    const t = getTargetDays();
+    inp.value = t === 'raw' ? 30 : t;
+    inp.focus();
+  }
+});
+
+document.getElementById('targetDaysCustomApply').addEventListener('click', () => {
+  const days = parseInt(document.getElementById('targetDaysCustomInput').value, 10);
+  if (!isFinite(days) || days < 1 || days > 365) {
+    showToast('1 ~ 365 사이 일수를 입력해 주세요');
+    return;
+  }
+  localStorage.setItem(K_TARGET_DAYS, String(days));
+  document.getElementById('targetDaysCustomBox').classList.add('hidden');
+  showToast(`${days}일 기준으로 환산 재계산!`);
+  render();
+});
+
+document.querySelectorAll('#marginQuickRow [data-margin-pct]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pct = parseInt(btn.dataset.marginPct, 10);
+    const mult = Math.round((1 + pct / 100) * 100) / 100;
+    localStorage.setItem(K_MARGIN, String(mult));
+    const box = document.getElementById('marginCustomBox');
+    if (box) box.classList.add('hidden');
+    showToast(`여유분 ${pct}% (×${mult}) 적용! 구매량 재계산 완료`);
+    render();
+  });
+});
+
+document.getElementById('marginCustomToggle').addEventListener('click', () => {
+  const box = document.getElementById('marginCustomBox');
+  const inp = document.getElementById('marginCustomInput');
+  const willShow = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !willShow);
+  if (willShow) {
+    inp.value = Math.round((getMargin() - 1) * 100);
+    inp.focus();
+  }
+});
+
+document.getElementById('marginCustomApply').addEventListener('click', () => {
+  const pct = parseFloat(document.getElementById('marginCustomInput').value);
+  if (!isFinite(pct) || pct < 0 || pct > 200) {
+    showToast('0 ~ 200 사이 숫자를 입력해 주세요');
+    return;
+  }
+  const mult = Math.round((1 + pct / 100) * 100) / 100;
+  localStorage.setItem(K_MARGIN, String(mult));
+  document.getElementById('marginCustomBox').classList.add('hidden');
+  showToast(`여유분 ${pct}% (×${mult}) 적용! 구매량 재계산 완료`);
+  render();
+});
+
+document.getElementById('saveMarginBtn').addEventListener('click', () => {
+  const pct = parseFloat(document.getElementById('marginPctInput').value);
+  if (!isFinite(pct) || pct < 0 || pct > 200) {
+    showToast('0 ~ 200 사이 숫자를 입력해 주세요');
+    return;
+  }
+  const mult = Math.round((1 + pct / 100) * 100) / 100;
+  localStorage.setItem(K_MARGIN, String(mult));
+  showToast(`여유분 ${pct}% (×${mult}) 적용 완료!`);
+  render();
+});
+
+document.getElementById('applyPasteBtn').addEventListener('click', () => {
+  const type = document.getElementById('pasteType').value;
+  const text = document.getElementById('pasteArea').value.trim();
+  if (!text) { showToast('붙여넣은 내용이 없어요'); return; }
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let matched = 0;
+  lines.forEach(line => {
+    const parts = line.split(/[\t,]/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) return;
+    const key = parts[0].toLowerCase().replace(/\s+/g, '');
+    const num = parseFloat(parts[1].replace(/,/g, ''));
+    if (!isFinite(num)) return;
+    const hit = activeData.find(d => {
+      const n1 = d.name.toLowerCase().replace(/\s+/g, '');
+      const n2 = cleanShortName(d.name).toLowerCase().replace(/\s+/g, '');
+      return n1.includes(key) || n2.includes(key) || key.includes(n2);
+    });
+    if (!hit) return;
+    const cur = getItem(hit.id);
+    const next = { unit: cur.unit, usageTab: cur.usageTab, unopened: cur.unopened, canister: cur.canister };
+    if (type === 'usageTab') next.usageTab = Math.max(0, Math.round(num));
+    else if (type === 'usageBot') next.usageTab = Math.max(0, Math.round(num * cur.unit));
+    else if (type === 'unopened') next.unopened = Math.max(0, num);
+    else if (type === 'canister') next.canister = Math.max(0, num);
+    localStorage.setItem(K_ITEM(hit.id), JSON.stringify(next));
+    localStorage.removeItem(K_OV(hit.id));
+    matched++;
+  });
+  document.getElementById('pasteArea').value = '';
+  showToast(`${matched}건 반영했어요!`);
+  render();
+});
+
+document.getElementById('resetDoneBtn').addEventListener('click', () => {
+  activeData.forEach(d => localStorage.removeItem(K_DONE(d.id)));
+  getCustomItems().forEach(c => localStorage.removeItem(K_DONE(c.id)));
+  showToast('입력 체크를 모두 비웠어요');
+  render();
+});
+document.getElementById('resetAllBtn').addEventListener('click', () => {
+  activeData.forEach(d => {
+    localStorage.removeItem(K_DONE(d.id));
+    localStorage.removeItem(K_ITEM(d.id));
+    localStorage.removeItem(K_OV(d.id));
+    localStorage.removeItem(K_LOCK(d.id));
+  });
+  localStorage.removeItem(K_MARGIN);
+  localStorage.removeItem(K_USAGE_DAYS);
+  localStorage.removeItem(K_TARGET_DAYS);
+  showToast('수정한 값을 지우고 첨부한 파일 기준으로 되돌렸어요');
+  render();
+});
+
+function wipeAllLocalData() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('med_')) keys.push(k);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+}
+
+document.getElementById('resetSourceBtn').addEventListener('click', () => {
+  if (!window.confirm('첨부한 엑셀과 이 브라우저에 저장된 약품발주 데이터를 모두 지울까요?\n(되돌릴 수 없어요)')) return;
+  wipeAllLocalData();
+  serverData = { normal: { synced: false }, psych: { synced: false }, usage: { synced: false } };
+  applyServerData(serverData);
+  showToast('첨부·저장 데이터를 모두 지웠어요');
+  state.tab = 'all';
+  state.filter = 'all';
+  state.search = '';
+  document.getElementById('searchInput').value = '';
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'all'));
+  document.querySelectorAll('.chip[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  render();
+});
+
+/* =====================================================================
+ * 파일 첨부 → 브라우저 안에서 파싱 → localStorage 저장
+ * ===================================================================== */
+
+async function handleStockFile(kind, file) {
+  if (typeof XLSX === 'undefined') {
+    showToast('엑셀 읽기 라이브러리를 아직 불러오지 못했어요 · 잠시 후 다시 시도해 주세요');
+    updateSourceLabels();
+    return;
+  }
+  const sub = document.getElementById(kind === 'normal' ? 'subSyncNormal' : 'subUploadPsych');
+  if (sub) sub.textContent = '읽는 중...';
+  try {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const { kst, dateLabel } = nowKstLabels();
+    if (kind === 'normal') {
+      const parsed = parseStockBytes(file.name, bytes);
+      const items = parsed.normal || [];
+      if (!items.length) {
+        showToast('엑셀에서 일반약 재고 목록을 찾지 못했어요. 파일 형식을 확인해 주세요.');
+        return;
+      }
+      serverData.normal = {
+        synced: true, source: 'upload', fileName: file.name,
+        uploadedKst: kst, dateLabel, count: items.length, items,
+      };
+      applyServerData(serverData);
+      saveSourceData();
+      const { cleared, kept } = clearUnlockedOverrides({ scope: 'normal', clearDone: false });
+      const suffix = (kept || cleared) ? ` · 재계산 ${cleared}건 / 고정 유지 ${kept}건` : '';
+      showToast(`일반약 재고 ${dateLabel} · ${items.length}종 반영${suffix}`);
+    } else {
+      const items = parsePsychBytes(file.name, bytes);
+      if (!items.length) {
+        showToast('엑셀에서 향정 약품 목록을 찾지 못했어요. 파일 형식을 확인해 주세요.');
+        return;
+      }
+      serverData.psych = {
+        synced: true, source: 'upload', fileName: file.name,
+        uploadedKst: kst, dateLabel, count: items.length, items,
+      };
+      applyServerData(serverData);
+      saveSourceData();
+      const { cleared, kept } = clearUnlockedOverrides({ scope: 'psych', clearDone: false });
+      const suffix = (kept || cleared) ? ` · 재계산 ${cleared}건 / 고정 유지 ${kept}건` : '';
+      showToast(`향정 재고 ${dateLabel} · ${items.length}종 반영${suffix}`);
+    }
+    render();
+  } catch (err) {
+    showToast('파일을 읽는 중 오류가 났어요');
+  } finally {
+    updateSourceLabels();
+  }
+}
+
+const _bn1 = document.getElementById('btnSyncNormal');
+if (_bn1) _bn1.addEventListener('click', () => {
+  const inp = document.getElementById('normalFileInput');
+  if (inp) inp.click();
+});
+const _nfi = document.getElementById('normalFileInput');
+if (_nfi) _nfi.addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await handleStockFile('normal', file);
+});
+
+const _bp = document.getElementById('btnUploadPsych');
+if (_bp) _bp.addEventListener('click', () => {
+  const inp = document.getElementById('psychFileInput');
+  if (inp) inp.click();
+});
+
+const _pfi = document.getElementById('psychFileInput');
+if (_pfi) _pfi.addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await handleStockFile('psych', file);
+});
+
+const _bu = document.getElementById('btnUploadUsage');
+if (_bu) _bu.addEventListener('click', () => {
+  const inp = document.getElementById('usageFileInput');
+  if (inp) inp.click();
+});
+
+document.getElementById('usageFileInput').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (typeof XLSX === 'undefined') {
+    showToast('엑셀 읽기 라이브러리를 아직 불러오지 못했어요 · 잠시 후 다시 시도해 주세요');
+    return;
+  }
+  const sub = document.getElementById('subUploadUsage');
+  if (sub) sub.textContent = '읽는 중...';
+  try {
+    const buf = await file.arrayBuffer();
+    const rows = extractRowsFromBytes(file.name, new Uint8Array(buf));
+    const entries = parseUsageRows(rows);
+    if (!entries.length) {
+      showToast('엑셀에서 약품명과 사용량 열을 찾지 못했어요. 파일 형식을 확인해 주세요.');
+      return;
+    }
+    const { kst, dateLabel } = nowKstLabels();
+    serverData.usage = {
+      synced: true, fileName: file.name, uploadedKst: kst, dateLabel, count: entries.length, entries,
+    };
+    const stats = applyServerData(serverData);
+    saveSourceData();
+    const { cleared, kept } = clearUnlockedOverrides({ scope: 'all', clearDone: false });
+    const suffix = (kept || cleared) ? ` · 재계산 ${cleared}건 / 고정 유지 ${kept}건` : '';
+    if (!activeData.length) {
+      showToast(`사용량 ${entries.length}종 저장 · 재고 엑셀을 첨부하면 바로 매칭돼요`);
+    } else {
+      showToast(`이지스 ${dateLabel} · ${entries.length}종 반영 (매칭 ${stats.matchedUsage}종)${suffix}`);
+    }
+    render();
+  } catch (err) {
+    showToast('파일을 읽는 중 오류가 났어요');
+  } finally {
+    updateSourceLabels();
+  }
+});
+
+const _oad = document.getElementById('openAddDrugBtn');
+if (_oad) _oad.addEventListener('click', () => {
+  document.getElementById('newDrugName').value = '';
+  document.getElementById('newDrugMaker').value = '';
+  document.getElementById('newDrugType').value = 'normal';
+  document.getElementById('newDrugUnit').value = '30';
+  document.getElementById('newDrugQty').value = '1';
+  document.getElementById('addDrugBackdrop').classList.add('open');
+  setTimeout(() => document.getElementById('newDrugName').focus(), 80);
+});
+const _cad = document.getElementById('closeAddDrugBtn');
+if (_cad) _cad.addEventListener('click', () => {
+  document.getElementById('addDrugBackdrop').classList.remove('open');
+});
+const _adb = document.getElementById('addDrugBackdrop');
+bindBackdropClose(_adb);
+const _snd = document.getElementById('saveNewDrugBtn');
+if (_snd) _snd.addEventListener('click', () => {
+  const name = (document.getElementById('newDrugName').value || '').trim();
+  if (!name) {
+    showToast('약품명을 입력해 주세요');
+    return;
+  }
+  const maker = (document.getElementById('newDrugMaker').value || '').trim() || '기타';
+  const psych = document.getElementById('newDrugType').value === 'psych';
+  const unit = Math.max(1, parseInt(document.getElementById('newDrugUnit').value, 10) || 30);
+  const qty = Math.max(0, parseInt(document.getElementById('newDrugQty').value, 10) || 0);
+  const id = 'cust_' + Date.now().toString(36);
+  const obj = { id, maker, name, unit, unopened: 0, canister: 0, canNote: '', usageTab: 0, psych };
+  const ids = getCustomIds();
+  ids.push(id);
+  localStorage.setItem(K_CUSTOM_IDS, JSON.stringify(ids));
+  localStorage.setItem(K_CUSTOM(id), JSON.stringify(obj));
+  if (qty > 0) localStorage.setItem(K_OV(id), String(qty));
+  document.getElementById('addDrugBackdrop').classList.remove('open');
+  showToast(`신규 약품 추가 완료 · ${name} (${qty}통)`);
+  if (qty > 0 && (state.tab === 'unorder' || state.tab === 'manage')) state.tab = 'order';
+  document.querySelectorAll('.tab[data-tab]').forEach(t => t.classList.toggle('active', t.dataset.tab === state.tab));
+  render();
+});
+
+let repOldId = null;
+let repNewId = null;
+let _lastAllRows = [];
+
+function renderReplacePicker(side) {
+  const input = document.getElementById(side === 'old' ? 'repOldSearch' : 'repNewSearch');
+  const pickedEl = document.getElementById(side === 'old' ? 'repOldPicked' : 'repNewPicked');
+  const resEl = document.getElementById(side === 'old' ? 'repOldResults' : 'repNewResults');
+  if (!input || !pickedEl || !resEl) return;
+
+  const pickedId = side === 'old' ? repOldId : repNewId;
+  const byId = {};
+  _lastAllRows.forEach(r => { byId[r.id] = r; });
+
+  if (pickedId && byId[pickedId]) {
+    const r = byId[pickedId];
+    const badgeColor = side === 'old' ? 'rgba(217,119,6,0.16)' : 'var(--blue-bg)';
+    const textColor = side === 'old' ? '#d97706' : 'var(--blue)';
+    pickedEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:${badgeColor};color:${textColor};font-size:13px;font-weight:700;">
+      <span>선택됨: ${escapeHtml(cleanShortName(r.name))}</span>
+      <button type="button" data-clear-rep="${side}" style="border:0;background:transparent;color:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:0 4px;">×</button>
+    </div>`;
+    const clr = pickedEl.querySelector('[data-clear-rep]');
+    if (clr) clr.addEventListener('click', () => {
+      if (side === 'old') repOldId = null;
+      else repNewId = null;
+      input.value = '';
+      renderReplacePicker(side);
+    });
+    resEl.innerHTML = '';
+    return;
+  }
+
+  pickedEl.innerHTML = '';
+  const q = (input.value || '').trim().toLowerCase();
+  if (!q) {
+    resEl.innerHTML = '<div style="font-size:12px;color:var(--quiet);">약품명 일부를 입력하면 후보가 바로 나와요.</div>';
+    return;
+  }
+  const hits = _lastAllRows
+    .filter(r => r.name.toLowerCase().includes(q) || (r.maker || '').toLowerCase().includes(q))
+    .sort((a, b) => cleanShortName(a.name).localeCompare(cleanShortName(b.name), 'ko'))
+    .slice(0, 8);
+  if (!hits.length) {
+    resEl.innerHTML = '<div style="font-size:12px;color:var(--quiet);">검색 결과가 없어요.</div>';
+    return;
+  }
+  resEl.innerHTML = hits.map(r => `
+    <button type="button" data-pick-side="${side}" data-pick-id="${r.id}" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(128,128,128,0.22);background:var(--card);color:var(--text);font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;">
+      <span><strong>${escapeHtml(cleanShortName(r.name))}</strong></span>
+      <span style="color:var(--quiet);font-size:12px;white-space:nowrap;">${escapeHtml(r.maker)} · ${r.unit}정</span>
+    </button>
+  `).join('');
+  resEl.querySelectorAll('[data-pick-id]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (side === 'old') repOldId = btn.dataset.pickId;
+      else repNewId = btn.dataset.pickId;
+      input.value = '';
+      renderReplacePicker(side);
+    });
+  });
+}
+
+function renderReplacePanel(allRows) {
+  _lastAllRows = allRows || [];
+  const listEl = document.getElementById('replaceList');
+  if (!listEl) return;
+
+  const repMap = getReplaceMap();
+  const byId = {};
+  _lastAllRows.forEach(r => { byId[r.id] = r; });
+  const keys = Object.keys(repMap).filter(k => byId[k] && byId[repMap[k]]);
+  if (!keys.length) {
+    listEl.innerHTML = '<div style="font-size:13px;color:var(--quiet);">연결된 대체 약품이 없어요.</div>';
+  } else {
+    listEl.innerHTML = keys.map(oldId => {
+      const o = byId[oldId];
+      const n = byId[repMap[oldId]];
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--fill);font-size:13px;">
+        <span><strong>${escapeHtml(cleanShortName(o.name))}</strong> → <strong>${escapeHtml(cleanShortName(n.name))}</strong></span>
+        <button type="button" class="btn" data-unrep="${oldId}" style="min-height:30px;padding:0 10px;font-size:12px;">해제</button>
+      </div>`;
+    }).join('');
+    listEl.querySelectorAll('[data-unrep]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = getReplaceMap();
+        delete m[btn.dataset.unrep];
+        saveReplaceMap(m);
+        showToast('대체 연결을 해제했어요');
+        render();
+      });
+    });
+  }
+  renderReplacePicker('old');
+  renderReplacePicker('new');
+}
+
+const _ros = document.getElementById('repOldSearch');
+if (_ros) _ros.addEventListener('input', () => { repOldId = null; renderReplacePicker('old'); });
+const _rns = document.getElementById('repNewSearch');
+if (_rns) _rns.addEventListener('input', () => { repNewId = null; renderReplacePicker('new'); });
+
+const _arb = document.getElementById('addReplaceBtn');
+if (_arb) _arb.addEventListener('click', () => {
+  if (!repOldId || !repNewId) {
+    showToast('기존 약과 신규 약을 각각 검색해서 선택해 주세요');
+    return;
+  }
+  if (repOldId === repNewId) {
+    showToast('서로 다른 기존 약과 신규 약을 골라 주세요');
+    return;
+  }
+  const m = getReplaceMap();
+  m[repOldId] = repNewId;
+  saveReplaceMap(m);
+  repOldId = null;
+  repNewId = null;
+  showToast('대체 약품 연결을 저장했어요');
+  render();
+});
+
+/* =====================================================================
+ * 초기화: 이 브라우저 localStorage에 저장된 첨부 데이터 불러오기
+ * ===================================================================== */
+(function init() {
+  const saved = loadSourceData();
+  if (saved) {
+    applyServerData(saved);
+  } else {
+    applyServerData({ normal: { synced: false }, psych: { synced: false }, usage: { synced: false } });
+  }
+  updateSourceLabels();
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

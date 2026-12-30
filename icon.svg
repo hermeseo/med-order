@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="약품발주">
+  <rect width="512" height="512" fill="#7AA361"/>
+  <g transform="rotate(-35 256 256)">
+    <rect x="121" y="186" width="270" height="140" rx="70" fill="#FFFFFF"/>
+    <path d="M256 186h65a70 70 0 0 1 0 140h-65z" fill="#DCEBD3"/>
+    <rect x="251" y="186" width="10" height="140" fill="#7AA361"/>
+  </g>
+</svg>
